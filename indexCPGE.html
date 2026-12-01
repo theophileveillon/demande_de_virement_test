@@ -35,7 +35,7 @@
     .hero {
       text-align: center;
       padding: 2rem 1rem 1.5rem;
-      border-bottom: 4px solid var(--pri)
+      border-bottom: 1px solid var(--bd)
     }
 
     .hero img {
@@ -48,7 +48,8 @@
     .hero h1 {
       margin: 0;
       font-size: 1.8rem;
-      font-weight: 600
+      font-weight: 600;
+      color: var(--pri2)
     }
 
     .hero p {
@@ -65,19 +66,33 @@
 
     .card {
       border: 1px solid var(--bd);
-      border-top: 3px solid var(--pri);
       padding: 1.2rem 1.4rem;
       margin-bottom: 1.2rem
     }
 
     .card h2 {
       margin: 0 0 .4rem;
-      font-size: 1.25rem
+      font-size: 1.25rem;
+      color: var(--pri2)
     }
 
     .card h3 {
       margin: 1.4rem 0 .3rem;
       font-size: 1.02rem
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .6rem;
+      flex-wrap: wrap
+    }
+
+    .head .right {
+      display: flex;
+      align-items: center;
+      gap: .7rem
     }
 
     .mut {
@@ -88,7 +103,6 @@
 
     .note {
       background: var(--pri-lt);
-      border-left: 3px solid var(--pri);
       padding: .6rem .9rem;
       margin: .6rem 0
     }
@@ -101,10 +115,27 @@
       margin: 0 0 1rem
     }
 
+    .ok {
+      color: #1e7b34;
+      font-weight: 600;
+      margin: .4rem 0
+    }
+
     label.f {
       display: block;
       margin: 1rem 0 .25rem;
       font-weight: 600
+    }
+
+    label.check {
+      display: flex;
+      gap: .5rem;
+      align-items: flex-start;
+      margin: .6rem 0
+    }
+
+    label.check input {
+      margin-top: .35rem
     }
 
     .req {
@@ -115,8 +146,7 @@
     input[type=text],
     input[type=email],
     input[type=tel],
-    input[type=password],
-    input[type=number] {
+    input[type=password] {
       width: 100%;
       padding: .55rem .65rem;
       border: 1px solid #bbb;
@@ -128,6 +158,15 @@
     input:focus {
       outline: 2px solid var(--pri);
       border-color: var(--pri)
+    }
+
+    .pw {
+      display: flex;
+      gap: .5rem
+    }
+
+    .pw .btn {
+      white-space: nowrap
     }
 
     .err {
@@ -164,6 +203,11 @@
       cursor: wait
     }
 
+    .btn.small {
+      padding: .3rem .8rem;
+      font-size: .9rem
+    }
+
     .btn.big {
       width: 100%;
       padding: .85rem;
@@ -184,9 +228,38 @@
       gap: .5rem
     }
 
-    .bar-top .btn {
-      padding: .3rem .8rem;
-      font-size: .9rem
+    /* Suivi : les étapes du remboursement */
+    ol.steps {
+      list-style: none;
+      margin: .8rem 0 1rem;
+      padding: 0
+    }
+
+    ol.steps li {
+      padding: .25rem 0 .25rem 1.7rem;
+      position: relative;
+      color: var(--mut)
+    }
+
+    ol.steps li::before {
+      content: "○";
+      position: absolute;
+      left: .2rem
+    }
+
+    ol.steps li.done::before {
+      content: "✓";
+      color: var(--pri2)
+    }
+
+    ol.steps li.now {
+      color: var(--pri2);
+      font-weight: 700
+    }
+
+    ol.steps li.now::before {
+      content: "●";
+      color: var(--pri2)
     }
 
     .lt-head,
@@ -210,6 +283,10 @@
     .lt-row label span {
       position: absolute;
       left: -9999px
+    }
+
+    .lt-row input.num {
+      text-align: right
     }
 
     .lt-row .line {
@@ -365,6 +442,12 @@
       font-weight: 600
     }
 
+    .sign {
+      background: var(--pri-lt);
+      padding: .8rem 1rem;
+      margin-top: 1rem
+    }
+
     #overlay {
       position: fixed;
       inset: 0;
@@ -378,7 +461,6 @@
 
     #overlay .box {
       background: #fff;
-      border-top: 4px solid var(--pri);
       padding: 1.8rem;
       max-width: 440px;
       width: 100%
@@ -390,7 +472,7 @@
     }
 
     .bar {
-      height: 12px;
+      height: 10px;
       background: var(--pri-lt);
       border: 1px solid var(--bd);
       margin: 1rem 0 .6rem;
@@ -402,21 +484,7 @@
       height: 100%;
       width: 0;
       transition: width .4s;
-      background: repeating-linear-gradient(45deg, var(--pri) 0 10px, var(--pri2) 10px 20px);
-      background-size: 28px 28px;
-      animation: move 1s linear infinite
-    }
-
-    @keyframes move {
-      to {
-        background-position: 28px 0
-      }
-    }
-
-    @media(prefers-reduced-motion:reduce) {
-      .bar i {
-        animation: none
-      }
+      background: var(--pri)
     }
 
     footer {
@@ -428,11 +496,6 @@
     footer a {
       color: var(--pri2)
     }
-
-    label.btn.off {
-      opacity: .5;
-      cursor: not-allowed
-    }
   </style>
 </head>
 
@@ -440,8 +503,7 @@
   <header class="hero">
     <img src="logo_AE.png" alt="Logo de l'AEn7" onerror="this.remove()">
     <h1>Demande de remboursement CPGE</h1>
-    <p>Ce formulaire permet de faire une demande de remboursement pour les dépenses liées au déplacement vers un forum
-      CPGE.</p>
+    <p>Ce site permet de suivre votre demande de remboursement liée aux déplacements pour les forums CPGE. Pour tout problème, veuillez contacter la trésorerie de l'AEn7 : tresorerie.aen7@gmail.com.</p>
   </header>
 
   <main>
@@ -452,7 +514,10 @@
         <label class="f" for="mail">Adresse e-mail</label>
         <input type="email" id="mail" autocomplete="username" required>
         <label class="f" for="mdp">Mot de passe</label>
-        <input type="password" id="mdp" autocomplete="current-password" required>
+        <div class="pw">
+          <input type="password" id="mdp" autocomplete="current-password" required>
+          <button type="button" class="btn ghost" id="mdpToggle" aria-pressed="false" aria-controls="mdp">Afficher</button>
+        </div>
         <p class="err" id="loginErr" role="alert"></p>
         <button type="submit" class="btn big" id="loginBtn">Se connecter</button>
       </form>
@@ -461,19 +526,24 @@
     <div id="app" class="hidden">
       <div class="bar-top">
         <p class="mut" id="who"></p>
-        <button type="button" class="btn ghost" id="logout">Se déconnecter</button>
+        <button type="button" class="btn ghost small" id="logout">Se déconnecter</button>
       </div>
 
       <!-- Écran 2 : ma demande (consultation) -->
       <section class="card hidden" id="view">
-        <h2>Ma demande</h2>
+        <div class="head">
+          <h2>Ma demande</h2>
+          <div class="right">
+            <span class="mut" id="vMaj" style="margin:0"></span>
+            <button type="button" class="btn ghost small" id="vRefresh">Actualiser</button>
+          </div>
+        </div>
+        <ol class="steps" id="vSteps" aria-label="Avancement du remboursement"></ol>
         <dl class="infos">
           <dt>N° de demande</dt>
           <dd id="vId"></dd>
           <dt>Téléphone</dt>
           <dd id="vTel"></dd>
-          <dt>Statut</dt>
-          <dd id="vStatut"></dd>
           <dt>Montant total demandé</dt>
           <dd id="vTotal"></dd>
           <dt id="vRmbT" class="hidden">Montant remboursé</dt>
@@ -484,25 +554,19 @@
         <h3>Justificatifs</h3>
         <ul class="files" id="vFichiers"></ul>
         <p class="err" id="vErr" role="alert"></p>
+        <p class="ok hidden" id="vOk" role="status"></p>
         <div class="actions">
           <button type="button" class="btn" id="vModif">Modifier ma demande</button>
           <button type="button" class="btn ghost hidden" id="vNdf">Télécharger la note de frais (PDF)</button>
           <button type="button" class="btn ghost" id="vSuppr">Supprimer ma demande</button>
         </div>
-        <p class="mut hidden" id="vVerrou">Cette demande a été traitée par la trésorerie : elle ne peut plus être
-          modifiée.</p>
-        <p class="mut hidden" id="vAttente">Votre demande a bien été reçue. Dès que la trésorerie aura validé le montant
-          remboursé, vous recevrez par e-mail votre note de frais à vérifier, dater, signer puis déposer ici. Vous
-          pouvez modifier ou supprimer votre demande tant qu’elle n’est pas traitée.</p>
-        <div class="note hidden" id="vSign">
+        <p class="mut hidden" id="vVerrou">Votre remboursement est effectué : la demande ne peut plus être modifiée.</p>
+        <div class="sign hidden" id="vSign">
           <h3 style="margin-top:0">Signature de la note de frais</h3>
           <p class="mut" id="vSignTxt"></p>
-          <label class="f" style="display:flex;gap:.5rem;align-items:flex-start;font-weight:400"><input type="checkbox"
-              id="vSignOk" style="margin-top:.35rem"><span>Je certifie avoir vérifié toutes les informations de la note
-              de frais, l’avoir datée et signée.</span></label>
+          <label class="check"><input type="checkbox" id="vCertify"><span>Je certifie avoir vérifié toutes les informations de la note de frais, puis l'avoir datée et signée.</span></label>
           <div class="actions">
-            <label class="btn off" id="vSignLbl">Déposer la note de frais signée (PDF)<input type="file" class="sr"
-                id="vSignFile" accept=".pdf,application/pdf" disabled></label>
+            <label class="btn">Envoyer la note de frais signée (PDF)<input type="file" class="sr" id="vSignFile" accept=".pdf,application/pdf"></label>
             <button type="button" class="btn ghost hidden" id="vSigned">Télécharger ma note de frais signée</button>
           </div>
         </div>
@@ -511,9 +575,10 @@
       <!-- Écran 3 : formulaire NDF -->
       <section class="card hidden" id="formCard">
         <h2 id="formTitre">Note de frais</h2>
+        <p class="mut" id="fStatut"></p>
         <p class="warn hidden" id="banniere"></p>
-        <p class="note">Les tickets de carte, les captures
-          de compte bancaire ou les « j'te jure j'ai payé » ne permettent pas de créer une NDF.</p>
+        <p class="note">Les factures et les tickets de caisses sont les seuls documents acceptés. Les tickets de carte, les captures
+          de compte bancaire ou les « j'te jure j'ai payé » ne sont pas acceptés.</p>
         <h3>Identité <span class="req">*</span></h3>
         <label class="f" for="fNom">Nom</label>
         <input type="text" id="fNom" maxlength="80" autocomplete="family-name">
@@ -524,8 +589,8 @@
         <p class="err" id="idErr" role="alert"></p>
         <div id="zoneTableau"></div>
         <div id="zoneFichiers"></div>
+        <div id="zonePresence"></div>
         <div id="zoneRib"></div>
-        <div id="zonePres"></div>
         <p class="err" id="sendErr" role="alert"></p>
         <button type="button" class="btn big" id="send">Envoyer ma demande</button>
         <p><button type="button" class="btn ghost big hidden" id="cancelForm" style="margin-top:.6rem">Annuler et
@@ -560,7 +625,7 @@
     /* ===== 2. SERVEUR ===== */
     const API = 'https://script.google.com/macros/s/AKfycbw06mdL5LWaf2q-mwQIufA5VphV-vYkW8kgAOSV4Eri36pFMubS_Ur-d5cai_GTh6zflA/exec';
     let creds = null;      // { mail, mdp } gardés en mémoire uniquement (jamais stockés)
-    let ctx = null;        // réponse de l'action « context » : { user, demande, limites… }
+    let ctx = null;        // réponse de l'action « context » : { user, request, steps, limites… }
     let reqId = '', modif = false;
     let MAX_FILES = 10, MAX_BYTES = 10 * 1024 * 1024, EXT_OK = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'pdf'];
 
@@ -577,6 +642,17 @@
     }
 
     /* ===== 3. COMPOSANTS ===== */
+    // Saisie d'un nombre au clavier uniquement : champ texte (ni molette, ni flèches, ni boutons +/−). On ne garde que chiffres, « , » ou « . » (une fois) et, pour un prix, un « - » au début
+    function nettoyer(champ, signe) {
+      let v = champ.value.replace(signe ? /[^0-9.,-]/g : /[^0-9.,]/g, '');
+      if (signe) v = (v.startsWith('-') ? '-' : '') + v.replace(/-/g, '');
+      const i = v.search(/[.,]/);
+      if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '');
+      if (v === champ.value) return;
+      const p = Math.max(0, (champ.selectionStart ?? v.length) - (champ.value.length - v.length));
+      champ.value = v; champ.setSelectionRange(p, p);
+    }
+
     // Tableau nom / quantité / prix unitaire
     function tableau() {
       const el = html(`<div><h3></h3>
@@ -587,7 +663,8 @@
       ecrireLabel(el.querySelector('h3'), 'Tableau de la NDF', true);
       const lignes = el.querySelector('.rows'), total = el.querySelector('.total strong'), msg = el.querySelector('.err');
 
-      const lire = d => ({ nom: d.querySelector('.name').value.trim(), qte: d.querySelector('.qty').value, pu: d.querySelector('.price').value });
+      // La virgule est acceptée : elle est convertie en point avant calcul et envoi
+      const lire = d => ({ nom: d.querySelector('.name').value.trim(), qte: d.querySelector('.qty').value.replace(',', '.'), pu: d.querySelector('.price').value.replace(',', '.') });
       const remplie = l => l.nom || l.qte || l.pu;
 
       function recalculer() {
@@ -610,12 +687,15 @@
       function ajouter({ nom = '', qte = '', pu = '' } = {}) {
         const d = html(`<div class="lt-row">
       <label><span>Nom</span><input type="text" class="name" maxlength="200" placeholder="Ex : Billet de train"></label>
-      <label><span>Quantité</span><input type="number" class="qty" step="any" inputmode="decimal" placeholder="1"></label>
-      <label><span>Prix unitaire (€)</span><input type="number" class="price" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+      <label><span>Quantité</span><input type="text" class="qty num" inputmode="decimal" autocomplete="off" placeholder="1"></label>
+      <label><span>Prix unitaire (€)</span><input type="text" class="price num" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
       <output class="line">0,00 €</output>
       <button type="button" class="x" aria-label="Supprimer la ligne">×</button></div>`);
         d.querySelector('.name').value = nom; d.querySelector('.qty').value = qte; d.querySelector('.price').value = pu;
-        d.addEventListener('input', () => { recalculer(); if (msg.textContent) valider(); });
+        d.addEventListener('input', e => {
+          if (e.target.matches('.qty, .price')) nettoyer(e.target, e.target.classList.contains('price'));
+          recalculer(); if (msg.textContent) valider();
+        });
         d.querySelector('.x').onclick = () => {
           if (lignes.children.length > 1) d.remove(); else d.querySelectorAll('input').forEach(i => i.value = '');
           recalculer();
@@ -633,15 +713,15 @@
       return { el, valider, remplir, vider: () => remplir([]), valeur: () => [...lignes.children].map(lire).filter(remplie) };
     }
 
-    // Dépôt de fichiers : justificatifs (plusieurs) ou RIB (un seul PDF, remplacé à chaque ajout)
-    function fichiers({ titre, aide, unique = false, ext = null, bouton = '', manque = '', refus = '' }) {
+    // Dépôt de fichiers : justificatifs (plusieurs) ou document unique (RIB, justificatif de présence : un seul PDF, remplacé à chaque ajout)
+    function fichiers({ titre, aide, bouton, vide, unique = false, ext = null }) {
       let liste = [], avis = '';
       const el = html(`<div><h3></h3><p class="mut"></p>
     <label class="btn ghost"><input type="file" class="sr"></label>
     <ul class="files"></ul><p class="err" role="alert"></p></div>`);
       ecrireLabel(el.querySelector('h3'), titre, true);
       el.querySelector('.mut').textContent = aide;
-      el.querySelector('label').prepend(bouton || (unique ? 'Choisir un fichier (PDF)' : 'Ajouter des fichiers'));
+      el.querySelector('label').prepend(bouton);
       const input = el.querySelector('input'), ul = el.querySelector('ul'), msg = el.querySelector('.err');
       const autorises = () => ext || EXT_OK;
       input.multiple = !unique;
@@ -658,7 +738,7 @@
         });
       }
       const probleme = f =>
-        !autorises().includes(extension(f.name)) ? `« ${f.name} » : format refusé. ${unique ? (refus || 'Le fichier doit être un PDF.') : 'Téléversez un PDF ou une image.'}` :
+        !autorises().includes(extension(f.name)) ? `« ${f.name} » : format refusé. ${ext ? 'Ce fichier doit être un PDF.' : 'Téléversez un PDF ou une image.'}` :
           !f.size ? `« ${f.name} » est vide.` :
             f.size > MAX_BYTES ? `« ${f.name} » dépasse ${MAX_BYTES / 1048576} Mo.` : '';
 
@@ -674,19 +754,20 @@
         }
         avis = refus.join(' '); e.target.value = ''; dessiner(); valider();
       };
-      function valider() { msg.textContent = avis || (liste.length ? '' : unique ? (manque || 'Ajoutez un fichier PDF.') : 'Ajoutez au moins un justificatif (photo, PDF…).'); return !msg.textContent; }
+      function valider() { msg.textContent = avis || (liste.length ? '' : vide); return !msg.textContent; }
       const precharger = items => { liste = (items || []).map(f => ({ name: f.name, size: f.size || 0, fileId: f.id })); avis = ''; dessiner(); };
       return { el, valider, precharger, valeur: () => liste, vider: () => { liste = []; avis = ''; dessiner(); msg.textContent = ''; } };
     }
 
     const tableauNDF = tableau();
-    const fichiersNDF = fichiers({ titre: 'Justificatifs', aide: 'Photos ou PDF uniquement (JPEG, PNG, HEIC, PDF) : 10 fichiers maximum, 10 Mo chacun.' });
-    const ribNDF = fichiers({ titre: 'RIB', aide: 'Un seul fichier PDF (10 Mo maximum).', unique: true, ext: ['pdf'], bouton: 'Choisir le RIB (PDF)', manque: 'Ajoutez votre RIB (PDF).', refus: 'Le RIB doit être un PDF.' });
-    const presenceNDF = fichiers({ titre: 'Justificatif de présence au forum CPGE', aide: 'Un seul fichier PDF (10 Mo maximum) prouvant votre présence au forum.', unique: true, ext: ['pdf'], bouton: 'Choisir le justificatif (PDF)', manque: 'Ajoutez votre justificatif de présence au forum (PDF).', refus: 'Le justificatif de présence doit être un PDF.' });
+    const fichiersNDF = fichiers({ titre: 'Justificatifs', aide: 'Photos ou PDF uniquement (JPEG, PNG, HEIC, PDF) : 10 fichiers maximum, 10 Mo chacun.', bouton: 'Ajouter des fichiers', vide: 'Ajoutez au moins un justificatif (photo, PDF…).' });
+    const presenceNDF = fichiers({ titre: 'Justificatif de présence au forum', aide: 'Un seul fichier PDF (10 Mo maximum).', bouton: 'Choisir le justificatif (PDF)', vide: 'Ajoutez votre justificatif de présence au forum (PDF).', unique: true, ext: ['pdf'] });
+    const ribNDF = fichiers({ titre: 'RIB', aide: 'Un seul fichier PDF (10 Mo maximum).', bouton: 'Choisir le RIB (PDF)', vide: 'Ajoutez votre RIB (PDF).', unique: true, ext: ['pdf'] });
     $('zoneTableau').append(tableauNDF.el);
     $('zoneFichiers').append(fichiersNDF.el);
+    $('zonePresence').append(presenceNDF.el);
     $('zoneRib').append(ribNDF.el);
-    $('zonePres').append(presenceNDF.el);
+    const viderFormulaire = () => { tableauNDF.vider(); fichiersNDF.vider(); presenceNDF.vider(); ribNDF.vider(); };
 
     /* ===== 4. ÉCRANS ===== */
     function ecran(nom) {                        // 'login' | 'view' | 'form'
@@ -706,12 +787,24 @@
       $('who').textContent = 'Connecté : ' + (((u.first_name || '') + ' ' + (u.name || '')).trim() || creds.mail);
     }
 
+    // Avancement : étapes passées cochées, étape en cours en gras
+    function dessinerEtapes(statut) {
+      const etapes = (ctx && ctx.steps) || [], now = etapes.indexOf(statut);
+      $('vSteps').replaceChildren(...etapes.map((e, i) => {
+        const li = document.createElement('li');
+        li.textContent = e; li.className = i < now ? 'done' : i === now ? 'now' : '';
+        if (i === now) li.setAttribute('aria-current', 'step');
+        return li;
+      }));
+    }
+
     // Écran « Ma demande »
-    function montrerDemande() {
+    function montrerDemande(ok) {
       const d = ctx.request, can = d.can || {};
+      dessinerEtapes(d.status);
+      $('vMaj').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       $('vId').textContent = d.id;
       $('vTel').textContent = d.phone || '—';
-      $('vStatut').textContent = d.status || 'En attente de traitement';
       $('vTotal').textContent = eur(d.total_cents != null ? d.total_cents : totalCentimes(d.table));
       $('vLignes').innerHTML = '';
       const t = html('<table class="suivi"><thead><tr><th>Nom</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
@@ -736,28 +829,29 @@
       $('vNdf').classList.toggle('hidden', !can.ndf);
       $('vSign').classList.toggle('hidden', !can.sign);
       $('vSigned').classList.toggle('hidden', !can.signed);
-      $('vAttente').classList.toggle('hidden', !(can.edit && !can.ndf));
+      $('vCertify').checked = false;
       $('vSignTxt').textContent = can.signed
-        ? 'Votre note de frais signée a bien été reçue. Tant que la trésorerie ne l’a pas traitée, vous pouvez en envoyer une autre pour la remplacer.'
-        : 'Téléchargez la note de frais (vous l’avez aussi reçue par e-mail) et vérifiez toutes les informations. Datez-la et signez-la dans le cadre « Signature du bénéficiaire », puis déposez ici le PDF signé. Si vous modifiez votre demande, la note de frais sera refaite et à signer de nouveau.';
-      $('vSignOk').checked = false; majCaseSignature();
+        ? 'Votre note de frais signée a bien été reçue. Tant que la trésorerie n’a pas effectué le virement, vous pouvez en envoyer une autre pour la remplacer.'
+        : 'Téléchargez la note de frais (vous l’avez aussi reçue par e-mail), signez-la dans le cadre « Signature du bénéficiaire », puis déposez ici le PDF signé. Si vous modifiez votre demande, la note de frais sera refaite et à signer de nouveau.';
       const rmb = d.amount_rmb_cents != null;
       $('vRmbT').classList.toggle('hidden', !rmb); $('vRmb').classList.toggle('hidden', !rmb);
       if (rmb) $('vRmb').textContent = eur(d.amount_rmb_cents);
       $('vErr').textContent = '';
+      $('vOk').textContent = ok || ''; $('vOk').classList.toggle('hidden', !ok);
       ecran('view');
     }
 
     function ouvrirFormulaire(d) {
       modif = !!d; reqId = d ? d.id : '';
       dejaEnvoyes.clear();
-      tableauNDF.vider(); fichiersNDF.vider(); ribNDF.vider(); presenceNDF.vider();
+      viderFormulaire();
       $('sendErr').textContent = ''; $('idErr').textContent = '';
-      const u = (ctx && ctx.user) || {};
+      const u = (ctx && ctx.user) || {}, tel = (ctx && ctx.last_phone) || '';
       $('fNom').value = d ? d.name : (u.name || ''); $('fPrenom').value = d ? d.first_name : (u.first_name || '');
-      $('fTel').value = d ? (d.phone || '') : ((ctx && ctx.last_phone) || '');
-      if (d) { tableauNDF.remplir(d.table); fichiersNDF.precharger(d.files); ribNDF.precharger(d.rib ? [d.rib] : []); presenceNDF.precharger(d.presence ? [d.presence] : []); }
+      $('fTel').value = (d && d.phone) || tel;      // téléphone de la demande, sinon le dernier connu
+      if (d) { tableauNDF.remplir(d.table); fichiersNDF.precharger(d.files); presenceNDF.precharger(d.presence ? [d.presence] : []); ribNDF.precharger(d.rib ? [d.rib] : []); }
       $('formTitre').textContent = d ? 'Modifier ma demande ' + d.id : 'Note de frais';
+      $('fStatut').textContent = d ? '' : 'Statut : ' + ((ctx && ctx.status) || '');
       $('banniere').textContent = 'Une fois envoyée, votre demande est mise à jour et le circuit de validation recommence.';
       $('banniere').classList.toggle('hidden', !d);
       $('cancelForm').classList.toggle('hidden', !d);
@@ -767,6 +861,14 @@
     function entrer() { ctx.request ? montrerDemande() : ouvrirFormulaire(null); }
 
     /* ===== 5. CONNEXION ===== */
+    const masquerMdp = () => { $('mdp').type = 'password'; $('mdpToggle').textContent = 'Afficher'; $('mdpToggle').setAttribute('aria-pressed', 'false'); };
+    $('mdpToggle').onclick = () => {
+      const voir = $('mdp').type === 'password';
+      $('mdp').type = voir ? 'text' : 'password';
+      $('mdpToggle').textContent = voir ? 'Masquer' : 'Afficher';
+      $('mdpToggle').setAttribute('aria-pressed', String(voir));
+    };
+
     $('loginForm').onsubmit = async e => {
       e.preventDefault();
       const mail = $('mail').value.trim().toLowerCase(), mdp = $('mdp').value;
@@ -776,7 +878,7 @@
       creds = { mail, mdp };
       try {
         appliquerContexte(await call({ action: 'context' }));
-        $('mdp').value = '';
+        $('mdp').value = ''; masquerMdp();
         entrer();
       } catch (x) { creds = null; $('loginErr').textContent = x.message; }
       finally { $('loginBtn').disabled = false; }
@@ -784,9 +886,9 @@
 
     function deconnecter() {
       creds = null; ctx = null; reqId = ''; modif = false; dejaEnvoyes.clear();
-      tableauNDF.vider(); fichiersNDF.vider(); ribNDF.vider(); presenceNDF.vider();
+      viderFormulaire();
       $('fNom').value = ''; $('fPrenom').value = ''; $('fTel').value = '';
-      $('mail').value = ''; $('mdp').value = ''; $('loginErr').textContent = '';
+      $('mail').value = ''; $('mdp').value = ''; masquerMdp(); $('loginErr').textContent = '';
       ecran('login');
     }
     $('logout').onclick = deconnecter;
@@ -796,6 +898,13 @@
     $('cancelForm').onclick = () => {
       if (!confirm('Abandonner la modification ? Les changements non envoyés seront perdus.')) return;
       montrerDemande();
+    };
+
+    $('vRefresh').onclick = async e => {
+      const b = e.currentTarget; b.disabled = true; $('vErr').textContent = '';
+      try { appliquerContexte(await call({ action: 'context' })); entrer(); }
+      catch (x) { $('vErr').textContent = x.message; }
+      finally { b.disabled = false; }
     };
 
     $('vSuppr').onclick = async e => {
@@ -833,28 +942,21 @@
     $('vNdf').onclick = telechargerPdf('ndf');
     $('vSigned').onclick = telechargerPdf('ndf_signed');
 
-    // Dépôt de la note de frais signée (PDF) : la case « j'ai vérifié, daté et signé » doit être cochée
-    const majCaseSignature = () => {
-      const ok = $('vSignOk').checked;
-      $('vSignFile').disabled = !ok;
-      $('vSignLbl').classList.toggle('off', !ok);
-    };
-    $('vSignOk').onchange = majCaseSignature;
+    // Dépôt de la note de frais signée (PDF) : la case « je certifie » est exigée par le serveur
     $('vSignFile').onchange = async e => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
-      $('vErr').textContent = '';
-      if (!$('vSignOk').checked) { $('vErr').textContent = 'Cochez d’abord la case certifiant que vous avez vérifié, daté et signé la note de frais.'; return; }
+      $('vErr').textContent = ''; $('vOk').classList.add('hidden');
+      if (!$('vCertify').checked) { $('vErr').textContent = 'Cochez la case certifiant que vous avez vérifié, daté et signé la note de frais, puis choisissez de nouveau le fichier.'; return; }
       if (extension(f.name) !== 'pdf') { $('vErr').textContent = 'La note de frais signée doit être un fichier PDF.'; return; }
       if (!f.size || f.size > MAX_BYTES) { $('vErr').textContent = 'Fichier vide ou supérieur à ' + MAX_BYTES / 1048576 + ' Mo.'; return; }
       const entree = $('vSignFile'); entree.disabled = true;
       try {
-        await call({ action: 'sign_ndf', request_id: ctx.request.id, name: f.name, data: await base64(f), certify: true });
+        await call({ action: 'sign_ndf', request_id: ctx.request.id, certify: true, name: f.name, data: await base64(f) });
         appliquerContexte(await call({ action: 'context' }));
-        ctx.request ? montrerDemande() : ouvrirFormulaire(null);
-        alert('Votre note de frais signée a bien été envoyée à la trésorerie.');
+        ctx.request ? montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.') : ouvrirFormulaire(null);
       } catch (x) { $('vErr').textContent = x.message; }
-      finally { majCaseSignature(); }
+      finally { entree.disabled = false; }
     };
 
     /* ===== 7. ENVOI ===== */
@@ -871,27 +973,27 @@
     $('send').onclick = async () => {
       if (enCours) return;
       $('sendErr').textContent = '';
-      if (![tableauNDF, fichiersNDF, ribNDF, presenceNDF].map(c => c.valider()).concat(identiteOk()).every(Boolean)) {
+      if (![tableauNDF, fichiersNDF, presenceNDF, ribNDF].map(c => c.valider()).concat(identiteOk()).every(Boolean)) {
         $('sendErr').textContent = 'Certains champs sont à corriger (messages en rouge).'; return;
       }
       enCours = true; $('send').disabled = true; $('overlay').classList.remove('hidden'); progression('Préparation…', 5);
       try {
         if (!modif && !reqId) reqId = (await call({ action: 'new_request' })).request_id || '';
         if (!reqId) throw Error('Impossible d’obtenir un numéro de demande. Réessayez.');
-        const aEnvoyer = fichiersNDF.valeur(), rib = ribNDF.valeur()[0], pres = presenceNDF.valeur()[0], total = aEnvoyer.length + 2, fileIds = [];
+        const aEnvoyer = fichiersNDF.valeur(), pres = presenceNDF.valeur()[0], rib = ribNDF.valeur()[0], total = aEnvoyer.length + 2, fileIds = [];
         const envoyer = async (f, kind, i) => {
           progression(`Envoi du fichier ${i + 1}/${total}…`, 10 + 80 * i / total);
           if (!f.fileId && !dejaEnvoyes.has(f)) dejaEnvoyes.set(f, (await call({ action: 'upload', request_id: reqId, kind, name: f.name, data: await base64(f) })).file_id);
           return f.fileId || dejaEnvoyes.get(f);
         };
         for (let i = 0; i < aEnvoyer.length; i++) fileIds.push(await envoyer(aEnvoyer[i], 'justif', i));
-        const ribId = await envoyer(rib, 'rib', aEnvoyer.length);
-        const presId = await envoyer(pres, 'presence', aEnvoyer.length + 1);
+        const presenceId = await envoyer(pres, 'presence', aEnvoyer.length);
+        const ribId = await envoyer(rib, 'rib', aEnvoyer.length + 1);
         progression('Enregistrement de la demande…', 92);
-        await call({ action: modif ? 'update' : 'submit', request_id: reqId, name: $('fNom').value.trim(), first_name: $('fPrenom').value.trim(), phone: $('fTel').value.trim(), table: tableauNDF.valeur(), file_ids: fileIds, rib_id: ribId, presence_id: presId });
+        await call({ action: modif ? 'update' : 'submit', request_id: reqId, name: $('fNom').value.trim(), first_name: $('fPrenom').value.trim(), phone: $('fTel').value.trim(), table: tableauNDF.valeur(), file_ids: fileIds, rib_id: ribId, presence_id: presenceId });
         appliquerContexte(await call({ action: 'context' }));   // recharge la demande à jour
         dejaEnvoyes.clear(); reqId = ''; modif = false;
-        ctx.request ? montrerDemande() : ouvrirFormulaire(null);
+        entrer();
       } catch (e) {
         console.error(e);
         $('sendErr').textContent = e.message;
