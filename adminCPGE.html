@@ -37,7 +37,7 @@
     .hero {
       text-align: center;
       padding: 1.6rem 1rem 1.2rem;
-      border-bottom: 4px solid var(--pri)
+      border-bottom: 1px solid var(--bd)
     }
 
     .hero img {
@@ -50,7 +50,8 @@
     .hero h1 {
       margin: 0;
       font-size: 1.7rem;
-      font-weight: 600
+      font-weight: 600;
+      color: var(--pri2)
     }
 
     .hero p {
@@ -67,14 +68,14 @@
 
     .card {
       border: 1px solid var(--bd);
-      border-top: 3px solid var(--pri);
       padding: 1.2rem 1.4rem;
       margin-bottom: 1.2rem
     }
 
     .card h2 {
       margin: 0 0 .4rem;
-      font-size: 1.25rem
+      font-size: 1.25rem;
+      color: var(--pri2)
     }
 
     .card h3 {
@@ -97,7 +98,6 @@
 
     .flash {
       border: 1px solid var(--ok);
-      border-left-width: 4px;
       background: #f1faf3;
       padding: .6rem .9rem;
       margin: 0 0 1rem
@@ -150,13 +150,13 @@
 
     .tabs {
       display: flex;
-      gap: 0;
+      flex-wrap: wrap;
       margin: .8rem 0 1rem;
       border-bottom: 1px solid var(--bd)
     }
 
     .tab {
-      border: 1px solid var(--bd);
+      border: 1px solid transparent;
       border-bottom: 0;
       background: #fff;
       padding: .55rem 1.1rem;
@@ -164,14 +164,18 @@
       font-weight: 600;
       cursor: pointer;
       color: var(--mut);
-      margin-right: -1px
+      margin-bottom: -1px
+    }
+
+    .tab:hover {
+      color: var(--pri2)
     }
 
     .tab[aria-selected=true] {
-      background: var(--pri-lt);
+      border-color: var(--bd);
+      background: #fff;
       color: var(--pri2);
-      border-top: 3px solid var(--pri);
-      margin-top: -2px
+      border-bottom: 1px solid #fff
     }
 
     .actions {
@@ -195,8 +199,13 @@
     }
 
     .req-head small {
-      color: var(--mut);
-      font-family: ui-monospace, Menlo, Consolas, monospace
+      color: var(--mut)
+    }
+
+    .etat {
+      margin: .4rem 0 0;
+      color: var(--pri2);
+      font-weight: 600
     }
 
     dl.infos {
@@ -226,7 +235,8 @@
     table.suivi td {
       padding: .4rem .6rem;
       text-align: left;
-      border-bottom: 1px solid #ddd
+      border-bottom: 1px solid #ddd;
+      vertical-align: top
     }
 
     table.suivi th {
@@ -237,6 +247,12 @@
     table.suivi .num {
       text-align: right;
       white-space: nowrap
+    }
+
+    table.suivi small {
+      display: block;
+      color: var(--mut);
+      font-weight: 400
     }
 
     .scroll {
@@ -263,7 +279,6 @@
 
     .pay {
       background: var(--pri-lt);
-      border-left: 3px solid var(--pri);
       padding: .8rem 1rem;
       margin-top: 1rem
     }
@@ -281,17 +296,40 @@
       align-items: center
     }
 
-    .pay input {
-      width: 9rem;
+    input[type=text],
+    input[type=search],
+    select {
       padding: .5rem .6rem;
       border: 1px solid #bbb;
       font: inherit;
+      background: #fff;
+      color: var(--txt)
+    }
+
+    .pay input {
+      width: 9rem;
       text-align: right
     }
 
-    .pay input:focus {
+    input:focus,
+    select:focus {
       outline: 2px solid var(--pri);
       border-color: var(--pri)
+    }
+
+    .filters {
+      display: flex;
+      gap: .6rem;
+      flex-wrap: wrap;
+      margin: .6rem 0 1rem
+    }
+
+    .filters input {
+      flex: 1 1 14rem
+    }
+
+    .filters select {
+      flex: 1 1 18rem
     }
 
     .badge {
@@ -319,22 +357,6 @@
       padding: 1rem;
       font-size: .9rem;
       color: var(--mut)
-    }
-
-    .pay input[type=checkbox] {
-      width: auto;
-      padding: 0;
-      margin-right: .5rem
-    }
-
-    .pay h3 {
-      margin-top: 0
-    }
-
-    .pay label.chk {
-      display: flex;
-      align-items: center;
-      font-weight: 600
     }
   </style>
 </head>
@@ -366,7 +388,9 @@
 
       <div class="tabs" role="tablist">
         <button type="button" class="tab" role="tab" id="tabPending" aria-selected="true">À traiter (<span id="nPending">0</span>)</button>
+        <button type="button" class="tab" role="tab" id="tabWaiting" aria-selected="false">En attente du bénéficiaire (<span id="nWaiting">0</span>)</button>
         <button type="button" class="tab" role="tab" id="tabDone" aria-selected="false">Traitées (<span id="nDone">0</span>)</button>
+        <button type="button" class="tab" role="tab" id="tabUsers" aria-selected="false">Bénéficiaires</button>
       </div>
 
       <p class="flash hidden" id="flash" role="status"></p>
@@ -381,7 +405,7 @@
     /* ===== 1. RÉGLAGES ===== */
     const API = 'https://script.google.com/macros/s/AKfycbw06mdL5LWaf2q-mwQIufA5VphV-vYkW8kgAOSV4Eri36pFMubS_Ur-d5cai_GTh6zflA/exec';
     // ID client OAuth « Application Web » (Google Cloud Console) : le MÊME que cfg_admin.google_client_id dans Admin.gs
-    const GOOGLE_CLIENT_ID = '5104625126-253et5ckn99iueah9g5aqjpjj6ial3jn.apps.googleusercontent.com';
+    const GOOGLE_CLIENT_ID = 'VOTRE_CLIENT_ID.apps.googleusercontent.com';
 
     /* ===== 2. OUTILS ===== */
     const $ = id => document.getElementById(id);
@@ -400,11 +424,12 @@
     const mo = n => n ? (n / 1048576).toFixed(1) + ' Mo' : '';
     const champ = v => (v == null || v === '') ? '—' : v;
     const saisie = c => (c / 100).toFixed(2).replace('.', ',');
+    const estFait = s => s === 'Remboursement effectué !';
     // Seuls les liens Drive sont affichés comme liens
     const lienDrive = u => /^https:\/\/drive\.google\.com\//.test(u || '');
 
     /* ===== 3. SERVEUR ===== */
-    let idToken = null, onglet = 'pending';
+    let idToken = null, adminMail = '', onglet = 'pending';
 
     async function call(payload) {
       const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 180000);
@@ -438,7 +463,7 @@
     }
 
     function deconnecter(message) {
-      idToken = null;
+      idToken = null; adminMail = '';
       if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
       $('list').replaceChildren(); $('flash').classList.add('hidden'); $('listErr').textContent = '';
       $('loginErr').textContent = message || '';
@@ -452,28 +477,41 @@
       window.scrollTo({ top: 0 });
     }
 
-    /* ===== 5. LISTE ===== */
+    /* ===== 5. LISTES ===== */
+    const ONGLETS = { pending: 'tabPending', waiting: 'tabWaiting', done: 'tabDone', users: 'tabUsers' };
+    const VIDE = {
+      pending: 'Aucune demande à traiter.',
+      waiting: 'Aucune demande en attente de signature.',
+      done: 'Aucune demande traitée pour le moment.'
+    };
+
     async function charger() {
       $('listErr').textContent = '';
-      const r = await call({ action: 'admin_list', scope: onglet });
-      $('who').textContent = 'Connecté : ' + r.admin.mail;
-      $('nPending').textContent = r.pending_count; $('nDone').textContent = r.done_count;
-      $('tabPending').setAttribute('aria-selected', onglet === 'pending');
-      $('tabDone').setAttribute('aria-selected', onglet === 'done');
-      const liste = $('list'); liste.replaceChildren();
-      if (!r.items.length) {
-        liste.append(el('p', { class: 'empty' }, onglet === 'pending' ? 'Aucune demande à traiter. 🎉' : 'Aucune demande traitée pour le moment.'));
+      const liste = $('list');
+      if (onglet === 'users') {
+        const r = await call({ action: 'admin_users' });
+        marquerOnglet(); liste.replaceChildren(); vueBeneficiaires(r);
         return;
       }
+      const r = await call({ action: 'admin_list', scope: onglet });
+      adminMail = r.admin.mail;
+      $('who').textContent = 'Connecté : ' + adminMail;
+      $('nPending').textContent = r.counts.pending; $('nWaiting').textContent = r.counts.waiting; $('nDone').textContent = r.counts.done;
+      marquerOnglet(); liste.replaceChildren();
+      if (!r.items.length) { liste.append(el('p', { class: 'empty' }, VIDE[onglet])); return; }
       r.items.forEach(d => liste.append(carte(d)));
+    }
+
+    function marquerOnglet() {
+      $('who').textContent = 'Connecté : ' + adminMail;
+      for (const [k, id] of Object.entries(ONGLETS)) $(id).setAttribute('aria-selected', String(k === onglet));
     }
 
     async function actualiser() {
       try { await charger(); } catch (x) { if (!x.handled) $('listErr').textContent = x.message; }
     }
     $('refresh').onclick = actualiser;
-    $('tabPending').onclick = () => { onglet = 'pending'; $('flash').classList.add('hidden'); actualiser(); };
-    $('tabDone').onclick = () => { onglet = 'done'; $('flash').classList.add('hidden'); actualiser(); };
+    for (const [k, id] of Object.entries(ONGLETS)) $(id).onclick = () => { onglet = k; $('flash').classList.add('hidden'); actualiser(); };
 
     function telecharger(nom, base64) {
       const bin = atob(base64), octets = new Uint8Array(bin.length);
@@ -485,20 +523,29 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
-    // Étape d'avancement, déduite du montant, de la NDF, de la NDF signée et de la case « Traité »
-    function etat(d) {
-      if (d.processed) return { txt: 'Traitée', ok: true };
-      if (d.amount_cents == null) return { txt: 'Montant à saisir', ok: false };
-      if (!d.has_ndf) return { txt: 'NDF en cours de génération', ok: false };
-      if (!d.has_signed) return { txt: 'En attente de la NDF signée du bénéficiaire', ok: false };
-      return { txt: 'NDF signée reçue : à vérifier', ok: false };
+    function flash(texte) {
+      $('flash').textContent = texte; $('flash').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Une demande = une carte : la fiche tient lieu de récapitulatif
+    /* ===== 6. UNE DEMANDE = UNE CARTE ===== */
     function carte(d) {
       const err = el('p', { class: 'err', role: 'alert' });
       const nomComplet = (d.first_name + ' ' + d.name).trim();
-      const e = etat(d);
+
+      // Bouton d'action : se désactive pendant l'appel, affiche l'erreur dans la carte
+      const bouton = (texte, fn, classe = 'btn ghost small') => {
+        const b = el('button', { type: 'button', class: classe }, texte);
+        b.onclick = async () => {
+          b.disabled = true; err.textContent = '';
+          try { await fn(); } catch (x) { if (!x.handled) err.textContent = x.message; }
+          finally { b.disabled = false; }
+        };
+        return b;
+      };
+      const bPdf = (texte, kind) => bouton(texte, async () => {
+        const r = await call({ action: 'admin_pdf', request_id: d.id, kind }); telecharger(r.name, r.data);
+      });
 
       const lignes = el('table', { class: 'suivi' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Nom'), el('th', { class: 'num' }, 'Quantité'), el('th', { class: 'num' }, 'Prix unitaire'), el('th', { class: 'num' }, 'Total'))),
@@ -506,126 +553,106 @@
           el('td', {}, l.nom), el('td', { class: 'num' }, l.qte), el('td', { class: 'num' }, eur(Math.round(l.pu * 100))), el('td', { class: 'num' }, eur(centimes(l)))))));
 
       const fichiers = [
-        ...(d.presence ? [{ ...d.presence, name: 'Présence au forum : ' + d.presence.name }] : []),
         ...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []),
+        ...(d.presence ? [{ ...d.presence, name: 'Présence au forum : ' + d.presence.name }] : []),
         ...d.files];
-      const listeFichiers = el('ul', { class: 'files' },
-        d.presence ? null : el('li', { class: 'mut' }, 'Justificatif de présence au forum : non fourni (demande antérieure à cette pièce)'),
-        fichiers.map(f => el('li', {},
-          lienDrive(f.url) ? el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.name) : f.name,
-          ' ', el('small', {}, mo(f.size)))));
+      const listeFichiers = el('ul', { class: 'files' }, fichiers.map(f => el('li', {},
+        lienDrive(f.url) ? el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.name) : f.name,
+        ' ', el('small', {}, mo(f.size)))));
 
-      const bPdf = (texte, kind) => {
-        const b = el('button', { type: 'button', class: 'btn ghost small' }, texte);
-        b.onclick = async () => {
-          b.disabled = true; err.textContent = '';
-          try { const r = await call({ action: 'admin_pdf', request_id: d.id, kind }); telecharger(r.name, r.data); }
-          catch (x) { if (!x.handled) err.textContent = x.message; }
-          finally { b.disabled = false; }
-        };
-        return b;
-      };
-      const bRegen = () => {
-        const b = el('button', { type: 'button', class: 'btn ghost small' }, 'Relancer la NDF');
-        b.onclick = async () => {
-          b.disabled = true; err.textContent = '';
-          try { await call({ action: 'admin_regen', request_id: d.id }); flash('Génération relancée pour ' + d.id + ' : patientez quelques instants puis cliquez sur « Actualiser ».'); }
-          catch (x) { if (!x.handled) err.textContent = x.message; }
-          finally { b.disabled = false; }
-        };
-        return b;
-      };
+      // Où en est la demande, et ce que la trésorerie doit faire
+      const etat = d.processed ? 'Remboursement effectué' + (d.processed_at ? ' le ' + dateFr(d.processed_at) : '') + '.'
+        : d.has_signed ? 'NDF signée reçue le ' + dateFr(d.signed_at) + ' : vérifiez-la, effectuez le virement, puis marquez la demande comme remboursée.'
+          : d.has_ndf ? 'NDF envoyée au bénéficiaire : sa signature est attendue.'
+            : d.amount_cents != null ? 'NDF en cours de génération : le bénéficiaire la recevra par e-mail. Cliquez sur « Actualiser » dans un instant.'
+              : 'Vérifiez les pièces, puis saisissez le montant remboursé.';
 
-      // Étape 1 : montant remboursé (Amount_RMB) -> lance la NDF
-      const input = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Montant à rembourser en euros', value: saisie(d.amount_cents != null ? d.amount_cents : d.total_cents) });
-      const valider = el('button', { type: 'button', class: 'btn' }, d.amount_cents != null ? 'Corriger le montant et régénérer la NDF' : 'Valider et générer la NDF');
-      if (d.processed) { input.disabled = true; valider.disabled = true; }
-      valider.onclick = async () => {
-        err.textContent = '';
-        const v = input.value.trim().replace(/\s/g, '').replace(',', '.');
-        if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) { err.textContent = 'Montant invalide (exemple : 42,50).'; return; }
-        const c = Math.round(Number(v) * 100);
-        if (c <= 0) { err.textContent = 'Le montant remboursé doit être strictement positif.'; return; }
-        if (c > d.total_cents) { err.textContent = 'Le montant remboursé ne peut pas dépasser le total demandé (' + eur(d.total_cents) + ').'; return; }
-        const change = d.amount_cents != null && c !== d.amount_cents;
-        if (!confirm('Rembourser ' + eur(c) + ' (sur ' + eur(d.total_cents) + ' demandés) à ' + nomComplet + ' ?\n\n' +
-          'La note de frais va être générée puis envoyée par e-mail au bénéficiaire pour vérification et signature.' +
-          (change ? (d.has_signed ? '\n\nAttention : la NDF actuelle et la NDF signée déjà reçue seront supprimées ; le bénéficiaire devra signer de nouveau.' : '\n\nLa NDF actuelle sera remplacée.') : ''))) return;
-        valider.disabled = true;
-        try {
+      const actions = el('div', { class: 'actions' });
+      if (d.has_ndf) actions.append(bPdf('Télécharger la NDF', 'ndf'));
+      else if (d.amount_cents != null && !d.processed) actions.append(bouton('Relancer la NDF', async () => {
+        await call({ action: 'admin_regen', request_id: d.id });
+        flash('Génération relancée pour ' + d.id + ' : patientez quelques instants puis cliquez sur « Actualiser ».');
+        await actualiser();
+      }));
+      if (d.has_signed) actions.append(bPdf('Télécharger la NDF signée', 'ndf_signed'));
+      if (d.has_signed && !d.processed) actions.append(bouton('Virement effectué : marquer comme remboursé', async () => {
+        await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: true });
+        flash(d.id + ' est marquée comme remboursée.');
+        await actualiser();
+      }, 'btn'));
+      if (d.processed) actions.append(bouton('Rouvrir la demande', async () => {
+        await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: false });
+        flash(d.id + ' est rouverte : le bénéficiaire peut de nouveau la modifier.');
+        await actualiser();
+      }));
+
+      // Saisie du montant remboursé (Amount_RMB) : pas de confirmation, la validation du bouton suffit
+      let pay = null;
+      if (!d.processed) {
+        const input = el('input', { type: 'text', id: 'amt-' + d.id, inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Montant à rembourser en euros', value: saisie(d.amount_cents != null ? d.amount_cents : d.total_cents) });
+        const valider = bouton(d.amount_cents == null ? 'Valider et générer la NDF' : 'Corriger le montant et refaire la NDF', async () => {
+          const v = input.value.trim().replace(/\s/g, '').replace(',', '.');
+          if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) { err.textContent = 'Montant invalide (exemple : 42,50).'; return; }
+          const c = Math.round(Number(v) * 100);
+          if (c <= 0) { err.textContent = 'Le montant remboursé doit être strictement positif.'; return; }
+          if (c > d.total_cents) { err.textContent = 'Le montant remboursé ne peut pas dépasser le total demandé (' + eur(d.total_cents) + ').'; return; }
           const r = await call({ action: 'admin_amount', request_id: d.id, version: d.version, amount: v });
           flash(r.unchanged ? 'Ce montant était déjà enregistré pour ' + d.id + '.'
-            : 'Montant de ' + eur(c) + ' enregistré pour ' + d.id + '. La note de frais est en cours de génération puis sera envoyée au bénéficiaire : cliquez sur « Actualiser » dans un instant.');
+            : 'Montant de ' + eur(c) + ' enregistré pour ' + d.id + '. La NDF est en cours de génération ; le bénéficiaire la recevra par e-mail.');
           await actualiser();
-        } catch (x) { if (!x.handled) err.textContent = x.message; }
-        finally { valider.disabled = false; }
-      };
-      input.id = 'amt-' + d.id;
-      const etape1 = el('div', { class: 'pay' },
-        el('h3', {}, '1. Montant remboursé (Amount_RMB)'),
-        el('label', { for: 'amt-' + d.id }, 'Montant à rembourser (€)'),
-        el('div', { class: 'line' }, input, valider),
-        el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Total demandé : ' + eur(d.total_cents) +
-          (d.processed ? ' — décochez « Traité » (étape 4) pour modifier le montant.' : ' — modifiez le montant si le remboursement est partiel.')));
-
-      // Étapes 2 et 3 : NDF puis NDF signée
-      const ndf = el('div', { class: 'actions' });
-      if (d.has_ndf) ndf.append(bPdf('Télécharger la NDF (PDF)', 'ndf'));
-      else if (d.amount_cents != null) { ndf.append(el('span', { class: 'mut' }, 'NDF en cours de génération… (« Actualiser » dans un instant)')); if (!d.processed) ndf.append(bRegen()); }
-      else ndf.append(el('span', { class: 'mut' }, 'Disponible après validation du montant.'));
-      const etape2 = el('div', { class: 'pay' },
-        el('h3', {}, '2. Note de frais'),
-        el('p', { class: 'mut', style: 'margin:0' }, 'Envoyée par e-mail au bénéficiaire dès sa génération.'), ndf);
-
-      const sign = el('div', { class: 'actions' });
-      if (d.has_signed) sign.append(bPdf('Télécharger la NDF signée (PDF)', 'ndf_signed'));
-      const etape3 = el('div', { class: 'pay' },
-        el('h3', {}, '3. Note de frais signée'),
-        el('p', { class: 'mut', style: 'margin:0' }, d.has_signed ? 'Reçue le ' + dateFr(d.signed_at) + '. Vérifiez-la avant de cocher « Traité ».'
-          : d.has_ndf ? 'En attente : le bénéficiaire doit vérifier, dater, signer puis déposer la NDF sur la page. Le mail de 18h vous prévient.' : 'Disponible une fois la NDF générée et signée.'), sign);
-
-      // Étape 4 : case « Traité » (seule action qui verrouille la demande)
-      const chk = el('input', { type: 'checkbox', id: 'trt-' + d.id });
-      chk.checked = d.processed;
-      const dispo = () => !chk.checked && !d.has_signed;
-      chk.disabled = dispo();
-      chk.onchange = async () => {
-        const veut = chk.checked; err.textContent = '';
-        if (!confirm(veut ? 'Marquer la demande de ' + nomComplet + ' comme traitée ?\n\nLe bénéficiaire ne pourra plus la modifier ni la supprimer.'
-          : 'Décocher « Traité » ?\n\nLe bénéficiaire pourra de nouveau modifier sa demande.')) { chk.checked = !veut; return; }
-        chk.disabled = true;
-        try {
-          await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: veut });
-          flash(veut ? d.id + ' : demande traitée et verrouillée.' : d.id + ' : « Traité » décoché, la demande est de nouveau modifiable.');
-          await actualiser();
-        } catch (x) { chk.checked = !veut; if (!x.handled) err.textContent = x.message; }
-        finally { chk.disabled = dispo(); }
-      };
-      const etape4 = el('div', { class: 'pay' },
-        el('h3', {}, '4. Traitement'),
-        el('label', { class: 'chk', for: 'trt-' + d.id }, chk, 'Traité'),
-        el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, d.processed ? 'Demande verrouillée pour le bénéficiaire. Décochez pour la rouvrir.'
-          : 'Cochable une fois la NDF signée reçue et vérifiée. Verrouille la demande pour le bénéficiaire.'));
+        }, 'btn');
+        pay = el('div', { class: 'pay' },
+          el('label', { for: 'amt-' + d.id }, d.amount_cents == null ? 'Montant à rembourser (€)' : 'Montant remboursé (€)'),
+          el('div', { class: 'line' }, input, valider),
+          el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Total demandé : ' + eur(d.total_cents)
+            + (d.has_ndf ? ' — corriger le montant annule la NDF et la signature déjà reçue : le bénéficiaire devra signer de nouveau.' : ' — modifiez le montant si le remboursement est partiel.')));
+      }
 
       return el('section', { class: 'card' },
         el('div', { class: 'req-head' }, el('h2', {}, nomComplet || '(sans nom)'), el('small', {}, d.id)),
+        el('p', { class: 'etat' }, etat),
         el('dl', { class: 'infos' },
           el('dt', {}, 'Demande faite le'), el('dd', {}, dateFr(d.date)),
           el('dt', {}, 'E-mail'), el('dd', {}, champ(d.mail)),
           el('dt', {}, 'Téléphone'), el('dd', {}, champ(d.phone)),
-          el('dt', {}, 'Avancement'), el('dd', {}, el('span', { class: 'badge' + (e.ok ? ' ok' : '') }, e.txt)),
+          el('dt', {}, 'Statut'), el('dd', {}, el('span', { class: 'badge' + (d.processed ? ' ok' : '') }, champ(d.status))),
           el('dt', {}, 'Total demandé'), el('dd', {}, eur(d.total_cents)),
-          d.amount_cents != null ? [el('dt', {}, 'Montant remboursé'), el('dd', {}, eur(d.amount_cents))] : null,
-          d.has_signed ? [el('dt', {}, 'NDF signée reçue le'), el('dd', {}, dateFr(d.signed_at))] : null,
-          d.processed && d.processed_at ? [el('dt', {}, 'Traitée le'), el('dd', {}, dateFr(d.processed_at))] : null),
+          d.processed && d.amount_cents != null ? [el('dt', {}, 'Montant remboursé'), el('dd', {}, eur(d.amount_cents))] : null),
         el('h3', {}, 'Détail des lignes'), el('div', { class: 'scroll' }, lignes),
-        el('h3', {}, 'Pièces fournies'), listeFichiers,
-        etape1, etape2, etape3, etape4, err);
+        el('h3', {}, 'Justificatifs'), listeFichiers,
+        actions, pay, err);
     }
 
-    function flash(texte) {
-      $('flash').textContent = texte; $('flash').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    /* ===== 7. BÉNÉFICIAIRES (onglet mailing) ===== */
+    function vueBeneficiaires(r) {
+      const compte = s => r.users.filter(u => u.status === s).length;
+      const recherche = el('input', { type: 'search', placeholder: 'Rechercher un nom ou un e-mail', 'aria-label': 'Rechercher un bénéficiaire' });
+      const select = el('select', { 'aria-label': 'Filtrer par statut' },
+        el('option', { value: '' }, 'Tous les statuts (' + r.users.length + ')'),
+        r.steps.map(s => el('option', { value: s }, s + ' (' + compte(s) + ')')));
+      const zone = el('div', { class: 'scroll' });
+
+      const dessiner = () => {
+        const q = recherche.value.trim().toLowerCase();
+        const vus = r.users.filter(u => (!select.value || u.status === select.value)
+          && (!q || (u.first_name + ' ' + u.name + ' ' + u.mail).toLowerCase().includes(q)))
+          .sort((a, b) => (a.name + a.first_name).localeCompare(b.name + b.first_name, 'fr'));
+        if (!vus.length) { zone.replaceChildren(el('p', { class: 'empty' }, 'Aucun bénéficiaire ne correspond.')); return; }
+        zone.replaceChildren(el('table', { class: 'suivi' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'))),
+          el('tbody', {}, vus.map(u => el('tr', {},
+            el('td', {}, (u.first_name + ' ' + u.name).trim() || '—', el('small', {}, u.mail)),
+            el('td', {}, el('span', { class: 'badge' + (estFait(u.status) ? ' ok' : '') }, u.status)),
+            el('td', {}, u.request_id || '—', u.requested_at ? el('small', {}, dateFr(u.requested_at)) : null),
+            el('td', { class: 'num' }, u.total_cents != null ? eur(u.total_cents) : '—'),
+            el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'))))));
+      };
+      recherche.oninput = dessiner; select.onchange = dessiner;
+      $('list').append(el('section', { class: 'card' },
+        el('h2', {}, 'Bénéficiaires'),
+        el('p', { class: 'mut' }, 'Tous les bénéficiaires de l’onglet mailing et l’état de leur remboursement.'),
+        el('div', { class: 'filters' }, recherche, select), zone));
+      dessiner();
     }
 
     window.addEventListener('load', initGoogle);
