@@ -198,9 +198,19 @@
       color: #fff
     }
 
-    .btn:disabled {
-      opacity: .5;
-      cursor: wait
+    /* Bouton inactif : gris tant que l'étape n'est pas atteinte */
+    .btn:disabled,
+    .btn:disabled:hover,
+    .btn.off,
+    .btn.off:hover {
+      background: #e6e6e6;
+      border-color: #ccc;
+      color: #999;
+      cursor: not-allowed
+    }
+
+    label.btn.off {
+      pointer-events: none
     }
 
     .btn.small {
@@ -265,7 +275,7 @@
     .lt-head,
     .lt-row {
       display: grid;
-      grid-template-columns: 2fr 1fr 1.3fr 1fr 2.2rem;
+      grid-template-columns: 1fr 2fr 1.3fr 1fr 2.2rem;
       gap: .5rem;
       align-items: center
     }
@@ -329,8 +339,9 @@
         border: 1px solid var(--bd)
       }
 
-      .lt-row label:first-child {
-        grid-column: 1/-1
+      .lt-row label:nth-child(2) {
+        grid-column: 1/-1;
+        grid-row: 1
       }
 
       .lt-row label span {
@@ -538,6 +549,7 @@
             <button type="button" class="btn ghost small" id="vRefresh">Actualiser</button>
           </div>
         </div>
+        <p class="warn hidden" id="vRefus" role="status"></p>
         <ol class="steps" id="vSteps" aria-label="Avancement du remboursement"></ol>
         <dl class="infos">
           <dt>N° de demande</dt>
@@ -557,17 +569,17 @@
         <p class="ok hidden" id="vOk" role="status"></p>
         <div class="actions">
           <button type="button" class="btn" id="vModif">Modifier ma demande</button>
-          <button type="button" class="btn ghost hidden" id="vNdf">Télécharger la note de frais (PDF)</button>
+          <button type="button" class="btn ghost" id="vNdf">Télécharger la note de frais (PDF)</button>
           <button type="button" class="btn ghost" id="vSuppr">Supprimer ma demande</button>
         </div>
-        <p class="mut hidden" id="vVerrou">Votre remboursement est effectué : la demande ne peut plus être modifiée.</p>
-        <div class="sign hidden" id="vSign">
+        <p class="mut hidden" id="vVerrou">Votre demande est verrouillée (note de frais signée déposée ou remboursement effectué) : elle ne peut plus être modifiée ni supprimée.</p>
+        <div class="sign" id="vSign">
           <h3 style="margin-top:0">Signature de la note de frais</h3>
           <p class="mut" id="vSignTxt"></p>
           <label class="check"><input type="checkbox" id="vCertify"><span>Je certifie avoir vérifié toutes les informations de la note de frais, puis l'avoir datée et signée.</span></label>
           <div class="actions">
             <label class="btn">Envoyer la note de frais signée (PDF)<input type="file" class="sr" id="vSignFile" accept=".pdf,application/pdf"></label>
-            <button type="button" class="btn ghost hidden" id="vSigned">Télécharger ma note de frais signée</button>
+            <button type="button" class="btn ghost" id="vSigned">Télécharger ma note de frais signée</button>
           </div>
         </div>
       </section>
@@ -593,8 +605,7 @@
         <div id="zoneRib"></div>
         <p class="err" id="sendErr" role="alert"></p>
         <button type="button" class="btn big" id="send">Envoyer ma demande</button>
-        <p><button type="button" class="btn ghost big hidden" id="cancelForm" style="margin-top:.6rem">Annuler et
-            revenir à ma demande</button></p>
+        <p><button type="button" class="btn ghost big" id="cancelForm" style="margin-top:.6rem">Annuler et revenir à la page de suivi</button></p>
       </section>
     </div>
   </main>
@@ -656,7 +667,7 @@
     // Tableau nom / quantité / prix unitaire
     function tableau() {
       const el = html(`<div><h3></h3>
-    <div class="lt-head"><span>Nom</span><span>Quantité</span><span>Prix unitaire</span><span style="text-align:right">Total</span><span></span></div>
+    <div class="lt-head"><span>Quantité</span><span>Référence</span><span>Prix unitaire</span><span style="text-align:right">Total</span><span></span></div>
     <div class="rows"></div>
     <button type="button" class="btn ghost add">+ Ajouter une ligne</button>
     <p class="total">Total : <strong>0,00 €</strong></p><p class="err" role="alert"></p></div>`);
@@ -676,8 +687,8 @@
       function message() {
         const toutes = [...lignes.children].map(lire), utiles = toutes.filter(remplie), somme = recalculer();
         const mauvaise = toutes.findIndex(l => remplie(l) && (!l.nom || !(+l.qte > 0) || l.pu === '' || isNaN(+l.pu)));
-        if (!utiles.length) return 'Ajoutez au moins une ligne avec un nom, une quantité et un prix unitaire.';
-        if (mauvaise >= 0) return `La ligne ${mauvaise + 1} est incomplète : il faut un nom, une quantité positive et un prix unitaire.`;
+        if (!utiles.length) return 'Ajoutez au moins une ligne avec une référence, une quantité et un prix unitaire.';
+        if (mauvaise >= 0) return `La ligne ${mauvaise + 1} est incomplète : il faut une référence, une quantité positive et un prix unitaire.`;
         if (utiles.some(l => plusDeCentimes(+l.pu))) return 'Les prix unitaires doivent être exprimés au centime près (2 décimales maximum).';
         if (somme <= 0) return 'Le total général doit être strictement positif.';
         return '';
@@ -686,8 +697,8 @@
 
       function ajouter({ nom = '', qte = '', pu = '' } = {}) {
         const d = html(`<div class="lt-row">
-      <label><span>Nom</span><input type="text" class="name" maxlength="200" placeholder="Ex : Billet de train"></label>
       <label><span>Quantité</span><input type="text" class="qty num" inputmode="decimal" autocomplete="off" placeholder="1"></label>
+      <label><span>Nom</span><input type="text" class="name" maxlength="200" placeholder="Ex : Billet de train"></label>
       <label><span>Prix unitaire (€)</span><input type="text" class="price num" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
       <output class="line">0,00 €</output>
       <button type="button" class="x" aria-label="Supprimer la ligne">×</button></div>`);
@@ -798,19 +809,19 @@
       }));
     }
 
-    // Écran « Ma demande »
+    // Écran « Ma demande » : toujours la même page ; les boutons sont grisés tant que l'étape correspondante n'est pas atteinte
     function montrerDemande(ok) {
-      const d = ctx.request, can = d.can || {};
-      dessinerEtapes(d.status);
+      const existe = !!ctx.request, d = ctx.request || {}, can = d.can || {};
+      dessinerEtapes(existe ? d.status : ctx.status);
       $('vMaj').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      $('vId').textContent = d.id;
+      $('vId').textContent = d.id || '—';
       $('vTel').textContent = d.phone || '—';
-      $('vTotal').textContent = eur(d.total_cents != null ? d.total_cents : totalCentimes(d.table));
+      $('vTotal').textContent = existe ? eur(d.total_cents != null ? d.total_cents : totalCentimes(d.table)) : '—';
       $('vLignes').innerHTML = '';
-      const t = html('<table class="suivi"><thead><tr><th>Nom</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
+      const t = html('<table class="suivi"><thead><tr><th class="num">Quantité</th><th>Référence</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
       (d.table || []).forEach(l => {
         const tr = document.createElement('tr');
-        [[l.nom, ''], [l.qte, 'num'], [eur(Math.round((+l.pu || 0) * 100)), 'num'], [eur(centimes(l)), 'num']].forEach(([v, c]) => {
+        [[l.qte, 'num'], [l.nom, ''], [eur(Math.round((+l.pu || 0) * 100)), 'num'], [eur(centimes(l)), 'num']].forEach(([v, c]) => {
           const td = document.createElement('td'); td.textContent = v; if (c) td.className = c; tr.append(td);
         });
         t.querySelector('tbody').append(tr);
@@ -823,16 +834,22 @@
         li.querySelector('small').textContent = f.size ? (f.size / 1048576).toFixed(1) + ' Mo' : '';
         $('vFichiers').append(li);
       });
-      $('vModif').classList.toggle('hidden', !can.edit);
-      $('vSuppr').classList.toggle('hidden', !can.edit);
-      $('vVerrou').classList.toggle('hidden', !!can.edit);
-      $('vNdf').classList.toggle('hidden', !can.ndf);
-      $('vSign').classList.toggle('hidden', !can.sign);
-      $('vSigned').classList.toggle('hidden', !can.signed);
-      $('vCertify').checked = false;
+      $('vRefus').textContent = d.refusal ? 'Votre demande a été refusée par la trésorerie. Motif : ' + d.refusal + ' — modifiez-la puis renvoyez-la.' : '';
+      $('vRefus').classList.toggle('hidden', !d.refusal);
+      $('vModif').textContent = existe ? 'Modifier ma demande' : 'Faire ma demande';
+      $('vModif').disabled = existe && !can.edit;
+      $('vSuppr').disabled = !can.edit;
+      $('vVerrou').classList.toggle('hidden', !existe || !!can.edit);
+      $('vNdf').disabled = !can.ndf;
+      $('vSigned').disabled = !can.signed;
+      $('vCertify').checked = false; $('vCertify').disabled = !can.sign;
+      $('vSignFile').disabled = !can.sign;
+      $('vSignFile').parentElement.classList.toggle('off', !can.sign);
       $('vSignTxt').textContent = can.signed
-        ? 'Votre note de frais signée a bien été reçue. Tant que la trésorerie n’a pas effectué le virement, vous pouvez en envoyer une autre pour la remplacer.'
-        : 'Téléchargez la note de frais (vous l’avez aussi reçue par e-mail), signez-la dans le cadre « Signature du bénéficiaire », puis déposez ici le PDF signé. Si vous modifiez votre demande, la note de frais sera refaite et à signer de nouveau.';
+        ? 'Votre note de frais signée a bien été reçue : elle ne peut plus être modifiée. La trésorerie va procéder au virement.'
+        : can.sign
+          ? 'Téléchargez la note de frais (vous l’avez aussi reçue par e-mail), vérifiez-la, datez-la et signez-la dans le cadre « Signature du bénéficiaire », puis déposez ici le PDF signé. Attention : une fois déposée, vous ne pourrez plus modifier ni supprimer votre demande. Si vous modifiez votre demande avant, la note de frais sera refaite et à signer de nouveau.'
+          : 'Cette étape sera disponible lorsque la trésorerie aura validé votre demande et que la note de frais vous aura été envoyée.';
       const rmb = d.amount_rmb_cents != null;
       $('vRmbT').classList.toggle('hidden', !rmb); $('vRmb').classList.toggle('hidden', !rmb);
       if (rmb) $('vRmb').textContent = eur(d.amount_rmb_cents);
@@ -854,11 +871,10 @@
       $('fStatut').textContent = d ? '' : 'Statut : ' + ((ctx && ctx.status) || '');
       $('banniere').textContent = 'Une fois envoyée, votre demande est mise à jour et le circuit de validation recommence.';
       $('banniere').classList.toggle('hidden', !d);
-      $('cancelForm').classList.toggle('hidden', !d);
       ecran('form');
     }
 
-    function entrer() { ctx.request ? montrerDemande() : ouvrirFormulaire(null); }
+    function entrer() { montrerDemande(); }
 
     /* ===== 5. CONNEXION ===== */
     const masquerMdp = () => { $('mdp').type = 'password'; $('mdpToggle').textContent = 'Afficher'; $('mdpToggle').setAttribute('aria-pressed', 'false'); };
@@ -896,7 +912,7 @@
     /* ===== 6. ACTIONS SUR LA DEMANDE ===== */
     $('vModif').onclick = () => ouvrirFormulaire(ctx.request);
     $('cancelForm').onclick = () => {
-      if (!confirm('Abandonner la modification ? Les changements non envoyés seront perdus.')) return;
+      if (!confirm('Abandonner la saisie ? Les changements non envoyés seront perdus.')) return;
       montrerDemande();
     };
 
@@ -910,9 +926,11 @@
     $('vSuppr').onclick = async e => {
       if (!confirm('Supprimer définitivement cette demande ? Vous pourrez en créer une nouvelle ensuite.')) return;
       const b = e.currentTarget; b.disabled = true; $('vErr').textContent = '';
-      try { await call({ action: 'delete', request_id: ctx.request.id }); appliquerContexte(await call({ action: 'context' })); entrer(); }
+      let fait = false;
+      try { await call({ action: 'delete', request_id: ctx.request.id }); appliquerContexte(await call({ action: 'context' })); fait = true; }
       catch (x) { $('vErr').textContent = x.message; }
       finally { b.disabled = false; }
+      if (fait) entrer();   // les boutons reprennent l'état de la demande (et non celui d'avant l'appel)
     };
     // Même règle que le serveur : chiffres, espaces, points, tirets, parenthèses ; « + » possible au début ; 8 à 15 chiffres
     const telOk = t => /^\+?[0-9 .()\-]+$/.test(t) && t.length <= 25 && (t.match(/\d/g) || []).length >= 8 && (t.match(/\d/g) || []).length <= 15;
@@ -951,12 +969,14 @@
       if (extension(f.name) !== 'pdf') { $('vErr').textContent = 'La note de frais signée doit être un fichier PDF.'; return; }
       if (!f.size || f.size > MAX_BYTES) { $('vErr').textContent = 'Fichier vide ou supérieur à ' + MAX_BYTES / 1048576 + ' Mo.'; return; }
       const entree = $('vSignFile'); entree.disabled = true;
+      let fait = false;
       try {
         await call({ action: 'sign_ndf', request_id: ctx.request.id, certify: true, name: f.name, data: await base64(f) });
         appliquerContexte(await call({ action: 'context' }));
-        ctx.request ? montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.') : ouvrirFormulaire(null);
+        fait = true;
       } catch (x) { $('vErr').textContent = x.message; }
       finally { entree.disabled = false; }
+      if (fait) montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.');
     };
 
     /* ===== 7. ENVOI ===== */
