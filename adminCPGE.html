@@ -346,6 +346,39 @@
       color: var(--ok)
     }
 
+    ol.steps {
+      list-style: none;
+      margin: .8rem 0 1rem;
+      padding: 0
+    }
+
+    ol.steps li {
+      padding: .25rem 0 .25rem 1.7rem;
+      position: relative;
+      color: var(--mut)
+    }
+
+    ol.steps li::before {
+      content: "○";
+      position: absolute;
+      left: .2rem
+    }
+
+    ol.steps li.done::before {
+      content: "✓";
+      color: var(--pri2)
+    }
+
+    ol.steps li.now {
+      color: var(--pri2);
+      font-weight: 700
+    }
+
+    ol.steps li.now::before {
+      content: "●";
+      color: var(--pri2)
+    }
+
     .empty {
       text-align: center;
       color: var(--mut);
@@ -481,7 +514,7 @@
     const ONGLETS = { pending: 'tabPending', waiting: 'tabWaiting', done: 'tabDone', users: 'tabUsers' };
     const VIDE = {
       pending: 'Aucune demande à traiter.',
-      waiting: 'Aucune demande en attente de signature.',
+      waiting: 'Aucune demande en attente du bénéficiaire.',
       done: 'Aucune demande traitée pour le moment.'
     };
 
@@ -548,9 +581,9 @@
       });
 
       const lignes = el('table', { class: 'suivi' },
-        el('thead', {}, el('tr', {}, el('th', {}, 'Nom'), el('th', { class: 'num' }, 'Quantité'), el('th', { class: 'num' }, 'Prix unitaire'), el('th', { class: 'num' }, 'Total'))),
+        el('thead', {}, el('tr', {}, el('th', { class: 'num' }, 'Quantité'), el('th', {}, 'Référence'), el('th', { class: 'num' }, 'Prix unitaire'), el('th', { class: 'num' }, 'Total'))),
         el('tbody', {}, d.table.map(l => el('tr', {},
-          el('td', {}, l.nom), el('td', { class: 'num' }, l.qte), el('td', { class: 'num' }, eur(Math.round(l.pu * 100))), el('td', { class: 'num' }, eur(centimes(l)))))));
+          el('td', { class: 'num' }, l.qte), el('td', {}, l.nom), el('td', { class: 'num' }, eur(Math.round(l.pu * 100))), el('td', { class: 'num' }, eur(centimes(l)))))));
 
       const fichiers = [
         ...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []),
@@ -562,7 +595,8 @@
 
       // Où en est la demande, et ce que la trésorerie doit faire
       const etat = d.processed ? 'Remboursement effectué' + (d.processed_at ? ' le ' + dateFr(d.processed_at) : '') + '.'
-        : d.has_signed ? 'NDF signée reçue le ' + dateFr(d.signed_at) + ' : vérifiez-la, effectuez le virement, puis marquez la demande comme remboursée.'
+        : d.refused ? 'Demande refusée (motif : ' + d.refusal + ') : le bénéficiaire doit la modifier et la renvoyer.'
+          : d.has_signed ? 'NDF signée reçue le ' + dateFr(d.signed_at) + ' : vérifiez-la, effectuez le virement, puis marquez la demande comme remboursée.'
           : d.has_ndf ? 'NDF envoyée au bénéficiaire : sa signature est attendue.'
             : d.amount_cents != null ? 'NDF en cours de génération : le bénéficiaire la recevra par e-mail. Cliquez sur « Actualiser » dans un instant.'
               : 'Vérifiez les pièces, puis saisissez le montant remboursé.';
@@ -582,7 +616,7 @@
       }, 'btn'));
       if (d.processed) actions.append(bouton('Rouvrir la demande', async () => {
         await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: false });
-        flash(d.id + ' est rouverte : le bénéficiaire peut de nouveau la modifier.');
+        flash(d.id + ' est rouverte.');
         await actualiser();
       }));
 
@@ -608,6 +642,23 @@
             + (d.has_ndf ? ' — corriger le montant annule la NDF et la signature déjà reçue : le bénéficiaire devra signer de nouveau.' : ' — modifiez le montant si le remboursement est partiel.')));
       }
 
+      // Refus : motif obligatoire ; le bénéficiaire est prévenu par e-mail et doit modifier sa demande
+      let refus = null;
+      if (!d.processed && !d.refused) {
+        const motif = el('input', { type: 'text', id: 'rej-' + d.id, maxlength: '500', autocomplete: 'off', 'aria-label': 'Motif du refus', placeholder: 'Motif du refus (obligatoire)', style: 'width:auto;flex:1 1 16rem;text-align:left' });
+        const refuser = bouton('Refuser la demande', async () => {
+          const m = motif.value.trim();
+          if (!m) { err.textContent = 'Indiquez le motif du refus.'; return; }
+          const r = await call({ action: 'admin_refuse', request_id: d.id, version: d.version, reason: m });
+          flash('Demande ' + d.id + ' refusée : le bénéficiaire doit la modifier.' + (r.mail_sent === false ? ' ATTENTION : l’e-mail n’a pas pu être envoyé, prévenez-le directement.' : ' Il en a été informé par e-mail.'));
+          await actualiser();
+        });
+        refus = el('div', { class: 'pay' },
+          el('label', { for: 'rej-' + d.id }, 'Refuser la demande'),
+          el('div', { class: 'line' }, motif, refuser),
+          el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Le bénéficiaire reçoit le motif par e-mail et doit modifier sa demande.' + (d.has_ndf ? ' La NDF et la signature déjà reçues seront annulées.' : '')));
+      }
+
       return el('section', { class: 'card' },
         el('div', { class: 'req-head' }, el('h2', {}, nomComplet || '(sans nom)'), el('small', {}, d.id)),
         el('p', { class: 'etat' }, etat),
@@ -620,7 +671,7 @@
           d.processed && d.amount_cents != null ? [el('dt', {}, 'Montant remboursé'), el('dd', {}, eur(d.amount_cents))] : null),
         el('h3', {}, 'Détail des lignes'), el('div', { class: 'scroll' }, lignes),
         el('h3', {}, 'Justificatifs'), listeFichiers,
-        actions, pay, err);
+        actions, pay, refus, err);
     }
 
     /* ===== 7. BÉNÉFICIAIRES (onglet mailing) ===== */
@@ -632,6 +683,26 @@
         r.steps.map(s => el('option', { value: s }, s + ' (' + compte(s) + ')')));
       const zone = el('div', { class: 'scroll' });
 
+      // Clic sur un nom : le détail de l'avancement de cette personne (sa demande, si elle en a une)
+      const detail = async u => {
+        $('listErr').textContent = '';
+        try {
+          const item = u.request_id ? (await call({ action: 'admin_request', request_id: u.request_id })).item : null;
+          const retour = el('button', { type: 'button', class: 'btn ghost small', style: 'margin-bottom:1rem' }, '← Retour aux bénéficiaires');
+          retour.onclick = actualiser;
+          const now = r.steps.indexOf(u.status);
+          const liste = $('list');
+          liste.replaceChildren(retour);
+          liste.append(el('section', { class: 'card' },
+            el('h2', {}, (u.first_name + ' ' + u.name).trim() || u.mail),
+            el('p', { class: 'mut' }, u.mail),
+            el('ol', { class: 'steps', 'aria-label': 'Avancement du remboursement' }, r.steps.map((s, i) => el('li', { class: i < now ? 'done' : i === now ? 'now' : '' }, s))),
+            item ? null : el('p', { class: 'mut' }, 'Aucune demande déposée pour le moment.')));
+          if (item) liste.append(carte(item));
+          window.scrollTo({ top: 0 });
+        } catch (x) { if (!x.handled) $('listErr').textContent = x.message; }
+      };
+
       const dessiner = () => {
         const q = recherche.value.trim().toLowerCase();
         const vus = r.users.filter(u => (!select.value || u.status === select.value)
@@ -641,7 +712,7 @@
         zone.replaceChildren(el('table', { class: 'suivi' },
           el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'))),
           el('tbody', {}, vus.map(u => el('tr', {},
-            el('td', {}, (u.first_name + ' ' + u.name).trim() || '—', el('small', {}, u.mail)),
+            el('td', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); detail(u); } }, (u.first_name + ' ' + u.name).trim() || '—'), el('small', {}, u.mail)),
             el('td', {}, el('span', { class: 'badge' + (estFait(u.status) ? ' ok' : '') }, u.status)),
             el('td', {}, u.request_id || '—', u.requested_at ? el('small', {}, dateFr(u.requested_at)) : null),
             el('td', { class: 'num' }, u.total_cents != null ? eur(u.total_cents) : '—'),
