@@ -730,7 +730,6 @@
             el('td', {}, u.request_id || '—', u.requested_at ? el('small', {}, dateFr(u.requested_at)) : null),
             el('td', { class: 'num' }, u.total_cents != null ? eur(u.total_cents) : '—'),
             el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'),
-            el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'),
             el('td', { class: 'num' }, el('button', { type: 'button', class: 'btn ghost small', title: 'Envoyer le mail de départ', onclick: e => inviter(u, e.currentTarget) }, 'Envoyer le mail')))))));
       };
       recherche.oninput = dessiner; select.onchange = dessiner;
