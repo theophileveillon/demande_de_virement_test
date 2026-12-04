@@ -631,12 +631,13 @@
     // Même formule que le serveur : prix arrondi au centime, puis quantité × centimes
     const centimes = l => Math.round((+l.qte || 0) * Math.round((+l.pu || 0) * 100));
     const totalCentimes = lignes => (lignes || []).reduce((s, l) => s + centimes(l), 0);
+    const taille = n => !n ? '' : n < 1048576 ? Math.ceil(n / 1024) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
     const ecrireLabel = (el, txt, obligatoire) => { el.textContent = txt; if (obligatoire) el.append(html('<span class="req"> *</span>')); };
 
     /* ===== 2. SERVEUR ===== */
     const API = 'https://script.google.com/macros/s/AKfycbw06mdL5LWaf2q-mwQIufA5VphV-vYkW8kgAOSV4Eri36pFMubS_Ur-d5cai_GTh6zflA/exec';
     let creds = null;      // { mail, mdp } gardés en mémoire uniquement (jamais stockés)
-    let ctx = null;        // réponse de l'action « context » : { user, request, steps, limites… }
+    let ctx = null;        // réponse du serveur : { user, request, steps, status, limites… } ; renvoyée par chaque action
     let reqId = '', modif = false;
     let MAX_FILES = 10, MAX_BYTES = 10 * 1024 * 1024, EXT_OK = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'pdf'];
 
@@ -646,7 +647,7 @@
       try {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, mail: creds.mail, password: creds.mdp }), signal: stop.signal });
         j = await r.json();
-      } catch (_) { throw Error('Une erreur est survenue. Réessayez plus tard ; si l’erreur persiste, contactez la trésorerie.'); }
+      } catch (_) { throw Error('Le serveur ne répond pas. Vérifiez votre connexion et réessayez ; si l’erreur persiste, contactez la trésorerie.'); }
       finally { clearTimeout(minuteur); }
       if (j.ok === false) { const e = Error(j.error || 'Erreur serveur'); e.code = j.code; throw e; }
       return j;
@@ -743,7 +744,7 @@
         liste.forEach((f, i) => {
           const li = html('<li><span></span><small></small><button type="button" class="x" aria-label="Retirer ce fichier">×</button></li>');
           li.querySelector('span').textContent = f.name;
-          li.querySelector('small').textContent = (f.size / 1048576).toFixed(1) + ' Mo';
+          li.querySelector('small').textContent = taille(f.size);
           li.querySelector('button').onclick = () => { liste.splice(i, 1); avis = ''; dessiner(); if (msg.textContent) valider(); };
           ul.append(li);
         });
@@ -821,7 +822,7 @@
       const t = html('<table class="suivi"><thead><tr><th class="num">Quantité</th><th>Référence</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
       (d.table || []).forEach(l => {
         const tr = document.createElement('tr');
-        [[l.qte, 'num'], [l.nom, ''], [eur(Math.round((+l.pu || 0) * 100)), 'num'], [eur(centimes(l)), 'num']].forEach(([v, c]) => {
+        [[String(l.qte).replace('.', ','), 'num'], [l.nom, ''], [eur(Math.round((+l.pu || 0) * 100)), 'num'], [eur(centimes(l)), 'num']].forEach(([v, c]) => {
           const td = document.createElement('td'); td.textContent = v; if (c) td.className = c; tr.append(td);
         });
         t.querySelector('tbody').append(tr);
@@ -831,7 +832,7 @@
       [...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []), ...(d.presence ? [{ ...d.presence, name: 'Présence au forum : ' + d.presence.name }] : []), ...(d.files || [])].forEach(f => {
         const li = html('<li><span></span><small></small></li>');
         li.querySelector('span').textContent = f.name;
-        li.querySelector('small').textContent = f.size ? (f.size / 1048576).toFixed(1) + ' Mo' : '';
+        li.querySelector('small').textContent = taille(f.size);
         $('vFichiers').append(li);
       });
       $('vRefus').textContent = d.refusal ? 'Votre demande a été refusée par la trésorerie. Motif : ' + d.refusal + ' — modifiez-la puis renvoyez-la.' : '';
@@ -863,9 +864,9 @@
       dejaEnvoyes.clear();
       viderFormulaire();
       $('sendErr').textContent = ''; $('idErr').textContent = '';
-      const u = (ctx && ctx.user) || {}, tel = (ctx && ctx.last_phone) || '';
+      const u = (ctx && ctx.user) || {};
       $('fNom').value = d ? d.name : (u.name || ''); $('fPrenom').value = d ? d.first_name : (u.first_name || '');
-      $('fTel').value = (d && d.phone) || tel;      // téléphone de la demande, sinon le dernier connu
+      $('fTel').value = (d && d.phone) || (ctx && ctx.last_phone) || '';      // téléphone de la demande, sinon le dernier connu
       if (d) { tableauNDF.remplir(d.table); fichiersNDF.precharger(d.files); presenceNDF.precharger(d.presence ? [d.presence] : []); ribNDF.precharger(d.rib ? [d.rib] : []); }
       $('formTitre').textContent = d ? 'Modifier ma demande ' + d.id : 'Note de frais';
       $('fStatut').textContent = d ? '' : 'Statut : ' + ((ctx && ctx.status) || '');
@@ -873,8 +874,6 @@
       $('banniere').classList.toggle('hidden', !d);
       ecran('form');
     }
-
-    function entrer() { montrerDemande(); }
 
     /* ===== 5. CONNEXION ===== */
     const masquerMdp = () => { $('mdp').type = 'password'; $('mdpToggle').textContent = 'Afficher'; $('mdpToggle').setAttribute('aria-pressed', 'false'); };
@@ -890,14 +889,14 @@
       const mail = $('mail').value.trim().toLowerCase(), mdp = $('mdp').value;
       $('loginErr').textContent = '';
       if (!mail || !mdp) { $('loginErr').textContent = 'Saisissez votre adresse e-mail et votre mot de passe.'; return; }
-      $('loginBtn').disabled = true;
+      $('loginBtn').disabled = true; $('loginBtn').textContent = 'Connexion…';
       creds = { mail, mdp };
       try {
         appliquerContexte(await call({ action: 'context' }));
         $('mdp').value = ''; masquerMdp();
-        entrer();
+        montrerDemande();
       } catch (x) { creds = null; $('loginErr').textContent = x.message; }
-      finally { $('loginBtn').disabled = false; }
+      finally { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Se connecter'; }
     };
 
     function deconnecter() {
@@ -910,6 +909,7 @@
     $('logout').onclick = deconnecter;
 
     /* ===== 6. ACTIONS SUR LA DEMANDE ===== */
+    // Chaque action renvoie la demande à jour : un seul appel au serveur, puis la page se redessine
     $('vModif').onclick = () => ouvrirFormulaire(ctx.request);
     $('cancelForm').onclick = () => {
       if (!confirm('Abandonner la saisie ? Les changements non envoyés seront perdus.')) return;
@@ -917,20 +917,18 @@
     };
 
     $('vRefresh').onclick = async e => {
-      const b = e.currentTarget; b.disabled = true; $('vErr').textContent = '';
-      try { appliquerContexte(await call({ action: 'context' })); entrer(); }
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Actualisation…'; $('vErr').textContent = '';
+      try { appliquerContexte(await call({ action: 'context' })); montrerDemande(); }
       catch (x) { $('vErr').textContent = x.message; }
-      finally { b.disabled = false; }
+      finally { b.disabled = false; b.textContent = 'Actualiser'; }
     };
 
     $('vSuppr').onclick = async e => {
       if (!confirm('Supprimer définitivement cette demande ? Vous pourrez en créer une nouvelle ensuite.')) return;
-      const b = e.currentTarget; b.disabled = true; $('vErr').textContent = '';
-      let fait = false;
-      try { await call({ action: 'delete', request_id: ctx.request.id }); appliquerContexte(await call({ action: 'context' })); fait = true; }
-      catch (x) { $('vErr').textContent = x.message; }
-      finally { b.disabled = false; }
-      if (fait) entrer();   // les boutons reprennent l'état de la demande (et non celui d'avant l'appel)
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Suppression…'; $('vErr').textContent = '';
+      try { appliquerContexte(await call({ action: 'delete', request_id: ctx.request.id })); montrerDemande('Votre demande a été supprimée.'); }
+      catch (x) { $('vErr').textContent = x.message; b.disabled = false; }
+      finally { b.textContent = 'Supprimer ma demande'; }
     };
     // Même règle que le serveur : chiffres, espaces, points, tirets, parenthèses ; « + » possible au début ; 8 à 15 chiffres
     const telOk = t => /^\+?[0-9 .()\-]+$/.test(t) && t.length <= 25 && (t.match(/\d/g) || []).length >= 8 && (t.match(/\d/g) || []).length <= 15;
@@ -952,10 +950,11 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
     const telechargerPdf = kind => async e => {
-      const b = e.currentTarget; b.disabled = true; $('vErr').textContent = '';
+      const b = e.currentTarget, texte = b.textContent;
+      b.disabled = true; b.textContent = 'Téléchargement…'; $('vErr').textContent = '';
       try { const r = await call({ action: 'pdf', request_id: ctx.request.id, kind }); telecharger(r.name, r.data); }
       catch (x) { $('vErr').textContent = x.message; }
-      finally { b.disabled = false; }
+      finally { b.disabled = false; b.textContent = texte; }
     };
     $('vNdf').onclick = telechargerPdf('ndf');
     $('vSigned').onclick = telechargerPdf('ndf_signed');
@@ -969,14 +968,11 @@
       if (extension(f.name) !== 'pdf') { $('vErr').textContent = 'La note de frais signée doit être un fichier PDF.'; return; }
       if (!f.size || f.size > MAX_BYTES) { $('vErr').textContent = 'Fichier vide ou supérieur à ' + MAX_BYTES / 1048576 + ' Mo.'; return; }
       const entree = $('vSignFile'); entree.disabled = true;
-      let fait = false;
+      $('vOk').textContent = 'Envoi de la note de frais signée…'; $('vOk').classList.remove('hidden');
       try {
-        await call({ action: 'sign_ndf', request_id: ctx.request.id, certify: true, name: f.name, data: await base64(f) });
-        appliquerContexte(await call({ action: 'context' }));
-        fait = true;
-      } catch (x) { $('vErr').textContent = x.message; }
-      finally { entree.disabled = false; }
-      if (fait) montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.');
+        appliquerContexte(await call({ action: 'sign_ndf', request_id: ctx.request.id, certify: true, name: f.name, data: await base64(f) }));
+        montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.');
+      } catch (x) { $('vOk').classList.add('hidden'); $('vErr').textContent = x.message; entree.disabled = false; }
     };
 
     /* ===== 7. ENVOI ===== */
@@ -1010,10 +1006,10 @@
         const presenceId = await envoyer(pres, 'presence', aEnvoyer.length);
         const ribId = await envoyer(rib, 'rib', aEnvoyer.length + 1);
         progression('Enregistrement de la demande…', 92);
-        await call({ action: modif ? 'update' : 'submit', request_id: reqId, name: $('fNom').value.trim(), first_name: $('fPrenom').value.trim(), phone: $('fTel').value.trim(), table: tableauNDF.valeur(), file_ids: fileIds, rib_id: ribId, presence_id: presenceId });
-        appliquerContexte(await call({ action: 'context' }));   // recharge la demande à jour
+        appliquerContexte(await call({ action: modif ? 'update' : 'submit', request_id: reqId, name: $('fNom').value.trim(), first_name: $('fPrenom').value.trim(), phone: $('fTel').value.trim(), table: tableauNDF.valeur(), file_ids: fileIds, rib_id: ribId, presence_id: presenceId }));
+        const etaitModif = modif;
         dejaEnvoyes.clear(); reqId = ''; modif = false;
-        entrer();
+        montrerDemande(etaitModif ? 'Votre demande a été mise à jour.' : 'Votre demande a bien été envoyée à la trésorerie.');
       } catch (e) {
         console.error(e);
         $('sendErr').textContent = e.message;
