@@ -15,6 +15,7 @@
       --txt: #222;
       --mut: #666;
       --err: #b3261e;
+      --warn: #b36b00;
       --ok: #1e7b34
     }
 
@@ -96,13 +97,6 @@
       margin: .3rem 0 0
     }
 
-    .flash {
-      border: 1px solid var(--ok);
-      background: #f1faf3;
-      padding: .6rem .9rem;
-      margin: 0 0 1rem
-    }
-
     .btn {
       display: inline-block;
       border: 1px solid var(--pri);
@@ -127,7 +121,7 @@
 
     .btn:disabled {
       opacity: .5;
-      cursor: wait
+      cursor: not-allowed
     }
 
     .btn.small {
@@ -206,6 +200,16 @@
       margin: .4rem 0 0;
       color: var(--pri2);
       font-weight: 600
+    }
+
+    /* Bandeau d'une demande dont l'action est en cours côté serveur */
+    .busy {
+      background: var(--pri-lt);
+      border-left: 4px solid var(--pri);
+      padding: .5rem .8rem;
+      margin: .6rem 0 0;
+      font-weight: 600;
+      color: var(--pri2)
     }
 
     dl.infos {
@@ -306,9 +310,13 @@
       color: var(--txt)
     }
 
-    .pay input {
+    .pay input.montant {
       width: 9rem;
       text-align: right
+    }
+
+    .pay input.motif {
+      flex: 1 1 16rem
     }
 
     input:focus,
@@ -385,6 +393,55 @@
       padding: 2rem 1rem
     }
 
+    /* Notifications en bas à droite : visibles sans faire défiler la page */
+    #toasts {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      width: min(28rem, calc(100% - 2rem))
+    }
+
+    .toast {
+      display: flex;
+      gap: .8rem;
+      align-items: flex-start;
+      padding: .7rem .9rem;
+      background: #fff;
+      border: 1px solid var(--bd);
+      border-left: 4px solid var(--ok);
+      box-shadow: 0 4px 14px #0002;
+      font-size: .95rem
+    }
+
+    .toast.info {
+      border-left-color: var(--pri)
+    }
+
+    .toast.warn {
+      border-left-color: var(--warn)
+    }
+
+    .toast.err {
+      border-left-color: var(--err)
+    }
+
+    .toast span {
+      flex: 1
+    }
+
+    .toast button {
+      border: 0;
+      background: none;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--mut)
+    }
+
     footer {
       text-align: center;
       padding: 1rem;
@@ -420,33 +477,44 @@
       </div>
 
       <div class="tabs" role="tablist">
-        <button type="button" class="tab" role="tab" id="tabPending" aria-selected="true">À traiter (<span id="nPending">0</span>)</button>
-        <button type="button" class="tab" role="tab" id="tabWaiting" aria-selected="false">En attente du bénéficiaire (<span id="nWaiting">0</span>)</button>
-        <button type="button" class="tab" role="tab" id="tabDone" aria-selected="false">Traitées (<span id="nDone">0</span>)</button>
-        <button type="button" class="tab" role="tab" id="tabUsers" aria-selected="false">Bénéficiaires</button>
+        <button type="button" class="tab" role="tab" id="tabPending">À traiter (<span id="nPending">0</span>)</button>
+        <button type="button" class="tab" role="tab" id="tabWaiting">En attente du bénéficiaire (<span id="nWaiting">0</span>)</button>
+        <button type="button" class="tab" role="tab" id="tabDone">Traitées (<span id="nDone">0</span>)</button>
+        <button type="button" class="tab" role="tab" id="tabUsers">Bénéficiaires</button>
       </div>
 
-      <p class="flash hidden" id="flash" role="status"></p>
-      <p class="err" id="listErr" role="alert"></p>
       <div id="list"></div>
     </div>
   </main>
+
+  <div id="toasts" aria-live="polite"></div>
 
   <footer>AEn7 – trésorerie</footer>
 
   <script>
     /* ===== 1. RÉGLAGES ===== */
     const API = 'https://script.google.com/macros/s/AKfycbw06mdL5LWaf2q-mwQIufA5VphV-vYkW8kgAOSV4Eri36pFMubS_Ur-d5cai_GTh6zflA/exec';
-    // ID client OAuth « Application Web » (Google Cloud Console) : le MÊME que cfg_admin.google_client_id dans Admin.gs
+    // ID client OAuth « Application Web » (Google Cloud Console) : le MÊME que CFG.googleClientId dans Config.gs
     const GOOGLE_CLIENT_ID = '5104625126-253et5ckn99iueah9g5aqjpjj6ial3jn.apps.googleusercontent.com';
+
+    // Statuts (mêmes textes que STATUS dans Config.gs) : servent à afficher tout de suite l'état attendu après un clic
+    const STATUT = {
+      nonInvite: 'Mail de lancement non envoyé',
+      invite: 'Mail de lancement envoyé au bénéficiaire',
+      attentePieces: 'En attente de l’envoi des pièces à la trésorerie',
+      attenteSignature: 'En attente de la signature du bénéficiaire',
+      attenteVirement: 'En attente du virement par la trésorerie',
+      fait: 'Remboursement effectué !'
+    };
 
     /* ===== 2. OUTILS ===== */
     const $ = id => document.getElementById(id);
-    // Les données des demandes viennent des utilisateurs : on n'insère JAMAIS de HTML, uniquement du texte (textContent)
+    // Les données des demandes viennent des bénéficiaires : on n'insère JAMAIS de HTML, uniquement du texte
     const el = (tag, props = {}, ...kids) => {
       const e = document.createElement(tag);
       for (const [k, v] of Object.entries(props)) {
-        if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v);
+        if (v == null || v === false) continue;
+        if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v === true ? '' : v);
       }
       kids.flat().filter(x => x != null && x !== false).forEach(x => e.append(x instanceof Node ? x : document.createTextNode(String(x))));
       return e;
@@ -454,51 +522,63 @@
     const eur = c => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
     const centimes = l => Math.round((+l.qte || 0) * Math.round((+l.pu || 0) * 100));
     const dateFr = ms => ms ? new Date(ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
-    const mo = n => n ? (n / 1048576).toFixed(1) + ' Mo' : '';
-    const champ = v => (v == null || v === '') ? '—' : v;
-    const saisie = c => (c / 100).toFixed(2).replace('.', ',');
-    const estFait = s => s === 'Remboursement effectué !';
-    // Seuls les liens Drive sont affichés comme liens
-    const lienDrive = u => /^https:\/\/drive\.google\.com\//.test(u || '');
+    const mo = n => !n ? '' : n < 1048576 ? Math.ceil(n / 1024) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+    const ouTiret = v => (v == null || v === '') ? '—' : v;
+    const nomDe = x => (x.first_name + ' ' + x.name).trim() || x.mail;
+    const lienDrive = u => /^https:\/\/drive\.google\.com\//.test(u || '');   // seuls les liens Drive sont cliquables
 
-    /* ===== 3. SERVEUR ===== */
-    let idToken = null, adminMail = '', onglet = 'pending';
+    /* ===== 3. ÉTAT DE LA PAGE ===== */
+    let jeton = null;          // jeton Google, envoyé à chaque appel
+    let donnees = null;        // réponse de « admin_load » : { admin, steps, items (demandes), users (bénéficiaires) }
+    let onglet = 'pending';    // pending | waiting | done | users
+    let detail = null;         // e-mail du bénéficiaire affiché en détail dans l'onglet Bénéficiaires
+    const enCours = {};        // id de demande ou e-mail -> texte affiché pendant que le serveur travaille
+    const brouillons = {};     // ce qui est tapé dans les champs : gardé quand la page se redessine
 
-    async function call(payload) {
-      const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 180000);
+    /* ===== 4. SERVEUR ===== */
+    async function appel(payload) {
+      const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 300000);
       let j;
       try {
-        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, id_token: idToken }), signal: stop.signal });
+        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, id_token: jeton }), signal: stop.signal });
         j = await r.json();
-      } catch (_) { throw Error('Une erreur est survenue. Réessayez plus tard.'); }
+      } catch (_) { throw Error('Le serveur ne répond pas : vérifiez votre connexion puis réessayez.'); }
       finally { clearTimeout(minuteur); }
-      if (j.ok === false) {
-        const e = Error(j.error || 'Erreur serveur'); e.code = j.code;
-        if (j.code === 'AUTH' || j.code === 'FORBIDDEN') { deconnecter(j.error); e.handled = true; }   // session Google expirée ou compte refusé
+      if (!j.ok) {
+        const e = Error(j.error || 'Erreur serveur');
+        if (j.code === 'AUTH') { deconnecter(j.error); e.geree = true; }   // session Google expirée ou compte refusé
         throw e;
       }
       return j;
     }
 
-    /* ===== 4. CONNEXION GOOGLE ===== */
+    function notifier(texte, type = 'ok') {
+      const t = el('div', { class: 'toast ' + type, role: type === 'err' ? 'alert' : 'status' },
+        el('span', {}, texte), el('button', { type: 'button', 'aria-label': 'Fermer', onclick: () => t.remove() }, '×'));
+      $('toasts').append(t);
+      setTimeout(() => t.remove(), type === 'ok' || type === 'info' ? 6000 : 20000);
+    }
+
+    /* ===== 5. CONNEXION GOOGLE ===== */
     function initGoogle() {
       if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(initGoogle, 300); return; }
-      if (/^VOTRE_/.test(GOOGLE_CLIENT_ID)) { $('loginErr').textContent = 'GOOGLE_CLIENT_ID n’est pas renseigné dans cette page.'; return; }
       google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: surConnexion, auto_select: false });
       google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'fr' });
     }
 
-    async function surConnexion(rep) {
+    // La page s'affiche tout de suite ; les demandes arrivent dès que le serveur répond
+    function surConnexion(rep) {
+      jeton = rep.credential;
       $('loginErr').textContent = '';
-      idToken = rep.credential;
-      try { await charger(); ecran('app'); }
-      catch (x) { if (!x.handled) { idToken = null; $('loginErr').textContent = x.message; } }
+      ecran('app');
+      $('list').replaceChildren(el('p', { class: 'empty' }, 'Chargement des demandes…'));
+      recharger();
     }
 
     function deconnecter(message) {
-      idToken = null; adminMail = '';
+      jeton = null; donnees = null; detail = null;
       if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
-      $('list').replaceChildren(); $('flash').classList.add('hidden'); $('listErr').textContent = '';
+      $('list').replaceChildren();
       $('loginErr').textContent = message || '';
       ecran('login');
     }
@@ -510,80 +590,122 @@
       window.scrollTo({ top: 0 });
     }
 
-    /* ===== 5. LISTES ===== */
+    // Prévient si on ferme la page pendant qu'une action est en cours (le serveur la termine quand même)
+    window.addEventListener('beforeunload', e => { if (Object.keys(enCours).length) e.preventDefault(); });
+
+    /* ===== 6. CHARGEMENT ET AFFICHAGE ===== */
+    // Un seul appel ramène toutes les demandes et tous les bénéficiaires : changer d'onglet est ensuite instantané
+    async function recharger() {
+      const b = $('refresh');
+      b.disabled = true; b.textContent = 'Actualisation…';
+      try {
+        const r = await appel({ action: 'admin_load' });
+        // une demande dont l'action est en cours garde l'état affiché : la réponse de son action le corrigera
+        if (donnees) r.items = r.items.map(d => enCours[d.id] ? donnees.items.find(x => x.id === d.id) || d : d);
+        donnees = r;
+        $('who').textContent = 'Connecté : ' + r.admin;
+        afficher();
+      } catch (x) {
+        if (x.geree) return;
+        if (donnees) notifier(x.message, 'err');
+        else $('list').replaceChildren(el('p', { class: 'empty' }, 'Impossible de charger les demandes : ' + x.message + ' ',
+          el('button', { type: 'button', class: 'btn ghost small', onclick: recharger }, 'Réessayer')));
+      } finally { b.disabled = false; b.textContent = 'Actualiser'; }
+    }
+    $('refresh').onclick = recharger;
+
     const ONGLETS = { pending: 'tabPending', waiting: 'tabWaiting', done: 'tabDone', users: 'tabUsers' };
+    for (const [k, id] of Object.entries(ONGLETS)) $(id).onclick = () => { onglet = k; detail = null; afficher(); window.scrollTo({ top: 0 }); };
     const VIDE = {
       pending: 'Aucune demande à traiter.',
       waiting: 'Aucune demande en attente du bénéficiaire.',
       done: 'Aucune demande traitée pour le moment.'
     };
 
-    async function charger() {
-      $('listErr').textContent = '';
-      const liste = $('list');
-      if (onglet === 'users') {
-        const r = await call({ action: 'admin_users' });
-        marquerOnglet(); liste.replaceChildren(); vueBeneficiaires(r);
-        return;
-      }
-      const r = await call({ action: 'admin_list', scope: onglet });
-      adminMail = r.admin.mail;
-      $('who').textContent = 'Connecté : ' + adminMail;
-      $('nPending').textContent = r.counts.pending; $('nWaiting').textContent = r.counts.waiting; $('nDone').textContent = r.counts.done;
-      marquerOnglet(); liste.replaceChildren();
-      if (!r.items.length) { liste.append(el('p', { class: 'empty' }, VIDE[onglet])); return; }
-      r.items.forEach(d => liste.append(carte(d)));
-    }
-
-    function marquerOnglet() {
-      $('who').textContent = 'Connecté : ' + adminMail;
+    // Redessine l'onglet en cours à partir de « donnees ». Le champ où l'on tapait garde le curseur
+    function afficher() {
+      if (!donnees) return;
+      const n = { pending: 0, waiting: 0, done: 0 };
+      donnees.items.forEach(d => n[d.tab]++);
+      $('nPending').textContent = n.pending; $('nWaiting').textContent = n.waiting; $('nDone').textContent = n.done;
       for (const [k, id] of Object.entries(ONGLETS)) $(id).setAttribute('aria-selected', String(k === onglet));
+
+      const actif = document.activeElement, idActif = actif && actif.id, curseur = actif && actif.selectionStart;
+      if (onglet === 'users') {
+        $('list').replaceChildren(...(detail ? vueDetail() : vueBeneficiaires()));
+      } else {
+        const plusRecentes = onglet === 'done';
+        const liste = donnees.items.filter(d => d.tab === onglet)
+          .sort((a, b) => plusRecentes ? (b.processed_at || 0) - (a.processed_at || 0) : (a.date || 0) - (b.date || 0));
+        $('list').replaceChildren(...(liste.length ? liste.map(carte) : [el('p', { class: 'empty' }, VIDE[onglet])]));
+      }
+      const champ = idActif && $(idActif);
+      if (champ && champ !== actif) {
+        champ.focus();
+        if (curseur != null) try { champ.setSelectionRange(curseur, curseur); } catch (_) { }
+      }
     }
 
-    async function actualiser() {
-      try { await charger(); } catch (x) { if (!x.handled) $('listErr').textContent = x.message; }
-    }
-    $('refresh').onclick = actualiser;
-    for (const [k, id] of Object.entries(ONGLETS)) $(id).onclick = () => { onglet = k; $('flash').classList.add('hidden'); actualiser(); };
-
-    function telecharger(nom, base64) {
-      const bin = atob(base64), octets = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([octets], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = /\.pdf$/i.test(nom) ? nom : nom + '.pdf';
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    // Champ de saisie dont la valeur survit aux redessins de la page
+    function champTexte(id, props, valeurParDefaut) {
+      const i = el('input', { id, type: 'text', autocomplete: 'off', ...props });
+      i.value = id in brouillons ? brouillons[id] : valeurParDefaut;
+      i.oninput = () => { brouillons[id] = i.value; };
+      return i;
     }
 
-    function flash(texte) {
-      $('flash').textContent = texte; $('flash').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    function remplacer(d) {
+      if (!donnees) return;
+      const i = donnees.items.findIndex(x => x.id === d.id);
+      if (i >= 0) donnees.items[i] = d; else donnees.items.push(d);
     }
 
-    /* ===== 6. UNE DEMANDE = UNE CARTE ===== */
+    // Lance une action sur une demande. La page montre tout de suite l'état attendu (prevu), sans attendre le serveur ;
+    // la réponse du serveur remplace ensuite la demande, ou la remet comme avant en cas d'erreur
+    async function agir(d, payload, prevu, attente, succes, annonce) {
+      const avant = donnees.items.find(x => x.id === d.id);
+      remplacer({ ...avant, ...prevu });
+      enCours[d.id] = attente;
+      afficher();
+      if (annonce) notifier(annonce, 'info');
+      try {
+        const r = await appel({ ...payload, request_id: d.id, version: d.version });
+        if (r.item) remplacer(r.item);
+        notifier(r.warning || succes(r), r.warning ? 'warn' : 'ok');
+      } catch (x) {
+        remplacer(avant);
+        if (!x.geree) notifier(nomDe(d) + ' : ' + x.message, 'err');
+      } finally {
+        delete enCours[d.id];
+        afficher();
+      }
+    }
+
+    async function telechargerPdf(d, kind, b) {
+      const texte = b.textContent;
+      b.disabled = true; b.textContent = 'Téléchargement…';
+      try {
+        const r = await appel({ action: 'admin_pdf', request_id: d.id, kind });
+        const bin = atob(r.data), octets = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([octets], { type: 'application/pdf' }));
+        const a = el('a', { href: url, download: /\.pdf$/i.test(r.name) ? r.name : r.name + '.pdf' });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } catch (x) { if (!x.geree) notifier(x.message, 'err'); }
+      finally { b.disabled = false; b.textContent = texte; }
+    }
+
+    /* ===== 7. UNE DEMANDE = UNE CARTE ===== */
     function carte(d) {
+      const occupe = enCours[d.id], nom = nomDe(d);
       const err = el('p', { class: 'err', role: 'alert' });
-      const nomComplet = (d.first_name + ' ' + d.name).trim();
-
-      // Bouton d'action : se désactive pendant l'appel, affiche l'erreur dans la carte
-      const bouton = (texte, fn, classe = 'btn ghost small') => {
-        const b = el('button', { type: 'button', class: classe }, texte);
-        b.onclick = async () => {
-          b.disabled = true; err.textContent = '';
-          try { await fn(); } catch (x) { if (!x.handled) err.textContent = x.message; }
-          finally { b.disabled = false; }
-        };
-        return b;
-      };
-      const bPdf = (texte, kind) => bouton(texte, async () => {
-        const r = await call({ action: 'admin_pdf', request_id: d.id, kind }); telecharger(r.name, r.data);
-      });
+      const bouton = (texte, onclick, classe = 'btn ghost small') => el('button', { type: 'button', class: classe, disabled: !!occupe, onclick }, texte);
 
       const lignes = el('table', { class: 'suivi' },
         el('thead', {}, el('tr', {}, el('th', { class: 'num' }, 'Quantité'), el('th', {}, 'Référence'), el('th', { class: 'num' }, 'Prix unitaire'), el('th', { class: 'num' }, 'Total'))),
         el('tbody', {}, d.table.map(l => el('tr', {},
-          el('td', { class: 'num' }, l.qte), el('td', {}, l.nom), el('td', { class: 'num' }, eur(Math.round(l.pu * 100))), el('td', { class: 'num' }, eur(centimes(l)))))));
+          el('td', { class: 'num' }, String(l.qte).replace('.', ',')), el('td', {}, l.nom), el('td', { class: 'num' }, eur(Math.round(l.pu * 100))), el('td', { class: 'num' }, eur(centimes(l)))))));
 
       const fichiers = [
         ...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []),
@@ -596,148 +718,155 @@
       // Où en est la demande, et ce que la trésorerie doit faire
       const etat = d.processed ? 'Remboursement effectué' + (d.processed_at ? ' le ' + dateFr(d.processed_at) : '') + '.'
         : d.refused ? 'Demande refusée (motif : ' + d.refusal + ') : le bénéficiaire doit la modifier et la renvoyer.'
-          : d.has_signed ? 'NDF signée reçue le ' + dateFr(d.signed_at) + ' : vérifiez-la, effectuez le virement, puis marquez la demande comme remboursée.'
-          : d.has_ndf ? 'NDF envoyée au bénéficiaire : sa signature est attendue.'
-            : d.amount_cents != null ? 'NDF en cours de génération : le bénéficiaire la recevra par e-mail. Cliquez sur « Actualiser » dans un instant.'
-              : 'Vérifiez les pièces, puis saisissez le montant remboursé.';
+        : d.has_signed ? 'NDF signée reçue le ' + dateFr(d.signed_at) + ' : vérifiez-la, faites le virement, puis marquez la demande comme remboursée.'
+        : d.has_ndf ? 'NDF envoyée au bénéficiaire : sa signature est attendue.'
+        : d.amount_cents != null ? 'Montant enregistré mais la NDF n’a pas été générée : cliquez sur « Relancer la NDF ».'
+        : 'Vérifiez les pièces, puis validez le montant remboursé (ou refusez la demande).';
 
       const actions = el('div', { class: 'actions' });
-      if (d.has_ndf) actions.append(bPdf('Télécharger la NDF', 'ndf'));
-      else if (d.amount_cents != null && !d.processed) actions.append(bouton('Relancer la NDF', async () => {
-        await call({ action: 'admin_regen', request_id: d.id });
-        flash('Génération relancée pour ' + d.id + ' : patientez quelques instants puis cliquez sur « Actualiser ».');
-        await actualiser();
-      }));
-      if (d.has_signed) actions.append(bPdf('Télécharger la NDF signée', 'ndf_signed'));
-      if (d.has_signed && !d.processed) actions.append(bouton('Virement effectué : marquer comme remboursé', async () => {
-        await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: true });
-        flash(d.id + ' est marquée comme remboursée.');
-        await actualiser();
-      }, 'btn'));
-      if (d.processed) actions.append(bouton('Rouvrir la demande', async () => {
-        await call({ action: 'admin_processed', request_id: d.id, version: d.version, processed: false });
-        flash(d.id + ' est rouverte.');
-        await actualiser();
-      }));
+      if (d.has_ndf) actions.append(bouton('Télécharger la NDF', e => telechargerPdf(d, 'ndf', e.currentTarget)));
+      if (d.has_ndf && !d.has_signed && !d.processed) actions.append(bouton('Renvoyer la NDF par mail', () =>
+        agir(d, { action: 'admin_resend' }, {}, 'Envoi du mail…', () => 'NDF renvoyée par mail à ' + nom + '.')));
+      if (!d.has_ndf && d.amount_cents != null && !d.processed) actions.append(bouton('Relancer la NDF', () =>
+        agir(d, { action: 'admin_regen' }, { has_ndf: true, tab: 'waiting', status: STATUT.attenteSignature },
+          'Génération de la NDF…', () => 'NDF de ' + nom + ' générée et envoyée par mail.', 'NDF de ' + nom + ' en cours de génération…')));
+      if (d.has_signed) actions.append(bouton('Télécharger la NDF signée', e => telechargerPdf(d, 'ndf_signed', e.currentTarget)));
+      if (d.has_signed && !d.processed) actions.append(bouton('Virement effectué : marquer comme remboursé', () =>
+        agir(d, { action: 'admin_processed', processed: true }, { processed: true, processed_at: Date.now(), tab: 'done', status: STATUT.fait },
+          'Enregistrement…', () => 'Demande de ' + nom + ' marquée comme remboursée.'), 'btn'));
+      if (d.processed) actions.append(bouton('Rouvrir la demande', () =>
+        agir(d, { action: 'admin_processed', processed: false }, { processed: false, processed_at: null, tab: 'pending', status: STATUT.attenteVirement },
+          'Réouverture…', () => 'Demande de ' + nom + ' rouverte.')));
 
-      // Saisie du montant remboursé (Amount_RMB) : pas de confirmation, la validation du bouton suffit
-      let pay = null;
+      // Montant remboursé : valider génère la NDF et l'envoie au bénéficiaire
+      let montant = null;
       if (!d.processed) {
-        const input = el('input', { type: 'text', id: 'amt-' + d.id, inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Montant à rembourser en euros', value: saisie(d.amount_cents != null ? d.amount_cents : d.total_cents) });
-        const valider = bouton(d.amount_cents == null ? 'Valider et générer la NDF' : 'Corriger le montant et refaire la NDF', async () => {
-          const v = input.value.trim().replace(/\s/g, '').replace(',', '.');
+        const champ = champTexte('amt-' + d.id, { class: 'montant', inputmode: 'decimal', disabled: !!occupe, 'aria-label': 'Montant à rembourser en euros' },
+          ((d.amount_cents != null ? d.amount_cents : d.total_cents) / 100).toFixed(2).replace('.', ','));
+        const valider = bouton(d.amount_cents == null ? 'Valider et générer la NDF' : 'Corriger le montant et refaire la NDF', () => {
+          const v = champ.value.trim().replace(/\s/g, '').replace(',', '.');
           if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) { err.textContent = 'Montant invalide (exemple : 42,50).'; return; }
           const c = Math.round(Number(v) * 100);
-          if (c <= 0) { err.textContent = 'Le montant remboursé doit être strictement positif.'; return; }
-          if (c > d.total_cents) { err.textContent = 'Le montant remboursé ne peut pas dépasser le total demandé (' + eur(d.total_cents) + ').'; return; }
-          const r = await call({ action: 'admin_amount', request_id: d.id, version: d.version, amount: v });
-          flash(r.unchanged ? 'Ce montant était déjà enregistré pour ' + d.id + '.'
-            : 'Montant de ' + eur(c) + ' enregistré pour ' + d.id + '. La NDF est en cours de génération ; le bénéficiaire la recevra par e-mail.');
-          await actualiser();
+          if (c <= 0 || c > d.total_cents) { err.textContent = 'Le montant doit être compris entre 0,01 € et le total demandé (' + eur(d.total_cents) + ').'; return; }
+          const memeNdf = c === d.amount_cents && d.has_ndf;   // même montant : le serveur ne refait rien
+          agir(d, { action: 'admin_amount', amount: v },
+            memeNdf ? {} : { amount_cents: c, has_ndf: true, has_signed: false, signed_at: null, refused: false, refusal: '', tab: 'waiting', status: STATUT.attenteSignature },
+            'Génération de la NDF…',
+            r => {
+              delete brouillons['amt-' + d.id];
+              return r.unchanged ? 'Ce montant était déjà enregistré pour ' + nom + ' : rien n’a changé.' : 'NDF de ' + nom + ' générée et envoyée par mail.';
+            },
+            memeNdf ? '' : 'Montant de ' + eur(c) + ' enregistré pour ' + nom + ' : NDF en cours de génération…');
         }, 'btn');
-        pay = el('div', { class: 'pay' },
+        montant = el('div', { class: 'pay' },
           el('label', { for: 'amt-' + d.id }, d.amount_cents == null ? 'Montant à rembourser (€)' : 'Montant remboursé (€)'),
-          el('div', { class: 'line' }, input, valider),
+          el('div', { class: 'line' }, champ, valider),
           el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Total demandé : ' + eur(d.total_cents)
             + (d.has_ndf ? ' — corriger le montant annule la NDF et la signature déjà reçue : le bénéficiaire devra signer de nouveau.' : ' — modifiez le montant si le remboursement est partiel.')));
       }
 
-      // Refus : motif obligatoire ; le bénéficiaire est prévenu par e-mail et doit modifier sa demande
+      // Refus : motif obligatoire, envoyé par mail ; le bénéficiaire doit modifier sa demande
       let refus = null;
       if (!d.processed && !d.refused) {
-        const motif = el('input', { type: 'text', id: 'rej-' + d.id, maxlength: '500', autocomplete: 'off', 'aria-label': 'Motif du refus', placeholder: 'Motif du refus (obligatoire)', style: 'width:auto;flex:1 1 16rem;text-align:left' });
-        const refuser = bouton('Refuser la demande', async () => {
+        const motif = champTexte('rej-' + d.id, { class: 'motif', maxlength: '500', disabled: !!occupe, 'aria-label': 'Motif du refus', placeholder: 'Motif du refus (obligatoire)' }, '');
+        const refuser = bouton('Refuser la demande', () => {
           const m = motif.value.trim();
           if (!m) { err.textContent = 'Indiquez le motif du refus.'; return; }
-          const r = await call({ action: 'admin_refuse', request_id: d.id, version: d.version, reason: m });
-          flash('Demande ' + d.id + ' refusée : le bénéficiaire doit la modifier.' + (r.mail_sent === false ? ' ATTENTION : l’e-mail n’a pas pu être envoyé, prévenez-le directement.' : ' Il en a été informé par e-mail.'));
-          await actualiser();
+          agir(d, { action: 'admin_refuse', reason: m },
+            { refused: true, refusal: m, amount_cents: null, has_ndf: false, has_signed: false, signed_at: null, tab: 'waiting', status: STATUT.attentePieces },
+            'Refus en cours…', () => { delete brouillons['rej-' + d.id]; return 'Demande de ' + nom + ' refusée : le motif lui a été envoyé par mail.'; });
         });
         refus = el('div', { class: 'pay' },
           el('label', { for: 'rej-' + d.id }, 'Refuser la demande'),
           el('div', { class: 'line' }, motif, refuser),
-          el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Le bénéficiaire reçoit le motif par e-mail et doit modifier sa demande.' + (d.has_ndf ? ' La NDF et la signature déjà reçues seront annulées.' : '')));
+          el('p', { class: 'mut', style: 'margin:.4rem 0 0' }, 'Le bénéficiaire reçoit le motif par mail et doit modifier sa demande.' + (d.has_ndf ? ' La NDF et la signature déjà reçues seront annulées.' : '')));
       }
 
       return el('section', { class: 'card' },
-        el('div', { class: 'req-head' }, el('h2', {}, nomComplet || '(sans nom)'), el('small', {}, d.id)),
-        el('p', { class: 'etat' }, etat),
+        el('div', { class: 'req-head' }, el('h2', {}, nom || '(sans nom)'), el('small', {}, d.id)),
+        occupe ? el('p', { class: 'busy', role: 'status' }, '⏳ ' + occupe) : el('p', { class: 'etat' }, etat),
         el('dl', { class: 'infos' },
           el('dt', {}, 'Demande faite le'), el('dd', {}, dateFr(d.date)),
-          el('dt', {}, 'E-mail'), el('dd', {}, champ(d.mail)),
-          el('dt', {}, 'Téléphone'), el('dd', {}, champ(d.phone)),
-          el('dt', {}, 'Statut'), el('dd', {}, el('span', { class: 'badge' + (d.processed ? ' ok' : '') }, champ(d.status))),
+          el('dt', {}, 'E-mail'), el('dd', {}, ouTiret(d.mail)),
+          el('dt', {}, 'Téléphone'), el('dd', {}, ouTiret(d.phone)),
+          el('dt', {}, 'Statut'), el('dd', {}, el('span', { class: 'badge' + (d.processed ? ' ok' : '') }, ouTiret(d.status))),
           el('dt', {}, 'Total demandé'), el('dd', {}, eur(d.total_cents)),
-          d.processed && d.amount_cents != null ? [el('dt', {}, 'Montant remboursé'), el('dd', {}, eur(d.amount_cents))] : null),
+          d.amount_cents != null ? [el('dt', {}, 'Montant remboursé'), el('dd', {}, eur(d.amount_cents))] : null),
         el('h3', {}, 'Détail des lignes'), el('div', { class: 'scroll' }, lignes),
         el('h3', {}, 'Justificatifs'), listeFichiers,
-        actions, pay, refus, err);
+        actions, montant, refus, err);
     }
 
-    /* ===== 7. BÉNÉFICIAIRES (onglet mailing) ===== */
-    function vueBeneficiaires(r) {
-      const compte = s => r.users.filter(u => u.status === s).length;
-      const recherche = el('input', { type: 'search', placeholder: 'Rechercher un nom ou un e-mail', 'aria-label': 'Rechercher un bénéficiaire' });
-      const select = el('select', { 'aria-label': 'Filtrer par statut' },
-        el('option', { value: '' }, 'Tous les statuts (' + r.users.length + ')'),
-        r.steps.map(s => el('option', { value: s }, s + ' (' + compte(s) + ')')));
-      const zone = el('div', { class: 'scroll' });
+    /* ===== 8. BÉNÉFICIAIRES (onglet db_mailing) ===== */
+    const demandeDe = mail => donnees.items.find(d => d.mail === mail);
+    const statutDe = u => { const d = demandeDe(u.mail); return d ? d.status : u.status; };   // la demande est plus à jour que le sheet
 
-      // Clic sur un nom : le détail de l'avancement de cette personne (sa demande, si elle en a une)
-      const detail = async u => {
-        $('listErr').textContent = '';
-        try {
-          const item = u.request_id ? (await call({ action: 'admin_request', request_id: u.request_id })).item : null;
-          const retour = el('button', { type: 'button', class: 'btn ghost small', style: 'margin-bottom:1rem' }, '← Retour aux bénéficiaires');
-          retour.onclick = actualiser;
-          const now = r.steps.indexOf(u.status);
-          const liste = $('list');
-          liste.replaceChildren(retour);
-          liste.append(el('section', { class: 'card' },
-            el('h2', {}, (u.first_name + ' ' + u.name).trim() || u.mail),
-            el('p', { class: 'mut' }, u.mail),
-            el('ol', { class: 'steps', 'aria-label': 'Avancement du remboursement' }, r.steps.map((s, i) => el('li', { class: i < now ? 'done' : i === now ? 'now' : '' }, s))),
-            item ? null : el('p', { class: 'mut' }, 'Aucune demande déposée pour le moment.')));
-          if (item) liste.append(carte(item));
-          window.scrollTo({ top: 0 });
-        } catch (x) { if (!x.handled) $('listErr').textContent = x.message; }
-      };
+    function vueBeneficiaires() {
+      const recherche = champTexte('search', { type: 'search', placeholder: 'Rechercher un nom ou un e-mail', 'aria-label': 'Rechercher un bénéficiaire' }, '');
+      recherche.oninput = () => { brouillons.search = recherche.value; afficher(); };
+      const filtre = brouillons.filtre || '';
+      const select = el('select', { id: 'filtre', 'aria-label': 'Filtrer par statut', onchange: e => { brouillons.filtre = e.target.value; afficher(); } },
+        el('option', { value: '' }, 'Tous les statuts (' + donnees.users.length + ')'),
+        donnees.steps.map(s => el('option', { value: s, selected: s === filtre }, s + ' (' + donnees.users.filter(u => statutDe(u) === s).length + ')')));
 
-            // Mail de départ : connexion au site + procédure (le serveur crée le mot de passe s'il manque)
-      const inviter = async (u, b) => {
-        const nom = (u.first_name + ' ' + u.name).trim() || u.mail;
-        if (!confirm('Envoyer le mail de départ à ' + nom + ' (' + u.mail + ') ?')) return;
-        b.disabled = true; $('listErr').textContent = '';
-        try {
-          const r = await call({ action: 'admin_invite', mail: u.mail });
-          flash('Mail de départ envoyé à ' + u.mail + (r.generated ? ' (un mot de passe a été créé).' : '.'));
-        } catch (x) {
-          if (!x.handled) { $('listErr').textContent = x.message; window.scrollTo({ top: 0, behavior: 'smooth' }); }
-        } finally { b.disabled = false; }
-      };
-      
-      const dessiner = () => {
-        const q = recherche.value.trim().toLowerCase();
-        const vus = r.users.filter(u => (!select.value || u.status === select.value)
-          && (!q || (u.first_name + ' ' + u.name + ' ' + u.mail).toLowerCase().includes(q)))
-          .sort((a, b) => (a.name + a.first_name).localeCompare(b.name + b.first_name, 'fr'));
-        if (!vus.length) { zone.replaceChildren(el('p', { class: 'empty' }, 'Aucun bénéficiaire ne correspond.')); return; }
-        zone.replaceChildren(el('table', { class: 'suivi' },
-          el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'), el('th', {}, ''))),
-          el('tbody', {}, vus.map(u => el('tr', {},
-            el('td', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); detail(u); } }, (u.first_name + ' ' + u.name).trim() || '—'), el('small', {}, u.mail)),
-            el('td', {}, el('span', { class: 'badge' + (estFait(u.status) ? ' ok' : '') }, u.status)),
-            el('td', {}, u.request_id || '—', u.requested_at ? el('small', {}, dateFr(u.requested_at)) : null),
-            el('td', { class: 'num' }, u.total_cents != null ? eur(u.total_cents) : '—'),
-            el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'),
-            el('td', { class: 'num' }, el('button', { type: 'button', class: 'btn ghost small', title: 'Envoyer le mail de départ', onclick: e => inviter(u, e.currentTarget) }, 'Envoyer le mail')))))));
-      };
-      recherche.oninput = dessiner; select.onchange = dessiner;
-      $('list').append(el('section', { class: 'card' },
+      const q = (brouillons.search || '').trim().toLowerCase();
+      const vus = donnees.users
+        .filter(u => (!filtre || statutDe(u) === filtre) && (!q || (u.first_name + ' ' + u.name + ' ' + u.mail).toLowerCase().includes(q)))
+        .sort((a, b) => (a.name + a.first_name).localeCompare(b.name + b.first_name, 'fr'));
+      const tableau = !vus.length ? el('p', { class: 'empty' }, 'Aucun bénéficiaire ne correspond.') : el('table', { class: 'suivi' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'), el('th', {}, ''))),
+        el('tbody', {}, vus.map(u => {
+          const d = demandeDe(u.mail), statut = statutDe(u);
+          return el('tr', {},
+            el('td', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); detail = u.mail; afficher(); window.scrollTo({ top: 0 }); } }, nomDe(u)), el('small', {}, u.mail)),
+            el('td', {}, el('span', { class: 'badge' + (statut === STATUT.fait ? ' ok' : '') }, statut)),
+            el('td', {}, d ? d.id : '—', d ? el('small', {}, dateFr(d.date)) : null),
+            el('td', { class: 'num' }, d ? eur(d.total_cents) : '—'),
+            el('td', { class: 'num' }, d && d.amount_cents != null ? eur(d.amount_cents) : '—'),
+            el('td', { class: 'num' }, el('button', { type: 'button', class: 'btn ghost small', disabled: !!enCours[u.mail], onclick: () => inviter(u) },
+              enCours[u.mail] || 'Envoyer le mail')));
+        })));
+
+      return [el('section', { class: 'card' },
         el('h2', {}, 'Bénéficiaires'),
-        el('p', { class: 'mut' }, 'Tous les bénéficiaires de l’onglet mailing et l’état de leur remboursement.'),
-        el('div', { class: 'filters' }, recherche, select), zone));
-      dessiner();
+        el('p', { class: 'mut' }, 'Tous les bénéficiaires de l’onglet db_mailing et l’état de leur remboursement. « Envoyer le mail » leur envoie l’adresse du site et leur mot de passe.'),
+        el('div', { class: 'filters' }, recherche, select),
+        el('div', { class: 'scroll' }, tableau))];
+    }
+
+    // Détail d'un bénéficiaire : ses étapes, et sa demande s'il en a une (avec les mêmes actions que dans les autres onglets)
+    function vueDetail() {
+      const u = donnees.users.find(x => x.mail === detail) || { mail: detail, name: '', first_name: '', status: '' };
+      const d = demandeDe(detail), statut = statutDe(u), now = donnees.steps.indexOf(statut);
+      return [
+        el('button', { type: 'button', class: 'btn ghost small', style: 'margin-bottom:1rem', onclick: () => { detail = null; afficher(); } }, '← Retour aux bénéficiaires'),
+        el('section', { class: 'card' },
+          el('h2', {}, nomDe(u)),
+          el('p', { class: 'mut' }, u.mail),
+          el('ol', { class: 'steps', 'aria-label': 'Avancement du remboursement' },
+            donnees.steps.map((s, i) => el('li', { class: i < now ? 'done' : i === now ? 'now' : '' }, s))),
+          d ? null : el('p', { class: 'mut' }, 'Aucune demande déposée pour le moment.')),
+        d ? carte(d) : null
+      ].filter(Boolean);
+    }
+
+    // Mail de lancement : le statut change tout de suite, et revient en arrière si l'envoi échoue
+    async function inviter(u) {
+      if (!confirm('Envoyer le mail de lancement à ' + nomDe(u) + ' (' + u.mail + ') ?')) return;
+      const avant = u.status;
+      if (u.status === STATUT.nonInvite) u.status = STATUT.invite;
+      enCours[u.mail] = 'Envoi…';
+      afficher();
+      try {
+        await appel({ action: 'admin_invite', mail: u.mail });
+        notifier('Mail de lancement envoyé à ' + nomDe(u) + '.');
+      } catch (x) {
+        u.status = avant;
+        if (!x.geree) notifier(nomDe(u) + ' : ' + x.message, 'err');
+      } finally {
+        delete enCours[u.mail];
+        afficher();
+      }
     }
 
     window.addEventListener('load', initGoogle);
