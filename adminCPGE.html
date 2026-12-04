@@ -703,6 +703,19 @@
         } catch (x) { if (!x.handled) $('listErr').textContent = x.message; }
       };
 
+            // Mail de départ : connexion au site + procédure (le serveur crée le mot de passe s'il manque)
+      const inviter = async (u, b) => {
+        const nom = (u.first_name + ' ' + u.name).trim() || u.mail;
+        if (!confirm('Envoyer le mail de départ à ' + nom + ' (' + u.mail + ') ?')) return;
+        b.disabled = true; $('listErr').textContent = '';
+        try {
+          const r = await call({ action: 'admin_invite', mail: u.mail });
+          flash('Mail de départ envoyé à ' + u.mail + (r.generated ? ' (un mot de passe a été créé).' : '.'));
+        } catch (x) {
+          if (!x.handled) { $('listErr').textContent = x.message; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        } finally { b.disabled = false; }
+      };
+      
       const dessiner = () => {
         const q = recherche.value.trim().toLowerCase();
         const vus = r.users.filter(u => (!select.value || u.status === select.value)
