@@ -723,13 +723,15 @@
           .sort((a, b) => (a.name + a.first_name).localeCompare(b.name + b.first_name, 'fr'));
         if (!vus.length) { zone.replaceChildren(el('p', { class: 'empty' }, 'Aucun bénéficiaire ne correspond.')); return; }
         zone.replaceChildren(el('table', { class: 'suivi' },
-          el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'))),
+          el('thead', {}, el('tr', {}, el('th', {}, 'Bénéficiaire'), el('th', {}, 'Statut'), el('th', {}, 'Demande'), el('th', { class: 'num' }, 'Demandé'), el('th', { class: 'num' }, 'Remboursé'), el('th', {}, ''))),
           el('tbody', {}, vus.map(u => el('tr', {},
             el('td', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); detail(u); } }, (u.first_name + ' ' + u.name).trim() || '—'), el('small', {}, u.mail)),
             el('td', {}, el('span', { class: 'badge' + (estFait(u.status) ? ' ok' : '') }, u.status)),
             el('td', {}, u.request_id || '—', u.requested_at ? el('small', {}, dateFr(u.requested_at)) : null),
             el('td', { class: 'num' }, u.total_cents != null ? eur(u.total_cents) : '—'),
             el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'))))));
+            el('td', { class: 'num' }, u.amount_cents != null ? eur(u.amount_cents) : '—'),
+            el('td', { class: 'num' }, el('button', { type: 'button', class: 'btn ghost small', title: 'Envoyer le mail de départ', onclick: e => inviter(u, e.currentTarget) }, 'Envoyer le mail')))))));
       };
       recherche.oninput = dessiner; select.onchange = dessiner;
       $('list').append(el('section', { class: 'card' },
