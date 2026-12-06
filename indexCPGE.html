@@ -197,8 +197,6 @@
       border-color: var(--pri2);
       color: #fff
     }
-
-    /* Bouton inactif : gris tant que l'étape n'est pas atteinte */
     .btn:disabled,
     .btn:disabled:hover,
     .btn.off,
@@ -237,8 +235,6 @@
       align-items: center;
       gap: .5rem
     }
-
-    /* Suivi : les étapes du remboursement */
     ol.steps {
       list-style: none;
       margin: .8rem 0 1rem;
@@ -272,34 +268,34 @@
       color: var(--pri2)
     }
 
-    .lt-head,
-    .lt-row {
+    .item-head,
+    .item-row {
       display: grid;
       grid-template-columns: 1fr 2fr 1.3fr 1fr 2.2rem;
       gap: .5rem;
       align-items: center
     }
 
-    .lt-head {
+    .item-head {
       font-weight: 600;
       font-size: .85rem;
       color: var(--mut)
     }
 
-    .lt-row {
+    .item-row {
       margin: .4rem 0
     }
 
-    .lt-row label span {
+    .item-row label span {
       position: absolute;
       left: -9999px
     }
 
-    .lt-row input.num {
+    .item-row input.num {
       text-align: right
     }
 
-    .lt-row .line {
+    .item-row .line {
       text-align: right;
       font-weight: 600
     }
@@ -329,34 +325,34 @@
     }
 
     @media(max-width:640px) {
-      .lt-head {
+      .item-head {
         display: none
       }
 
-      .lt-row {
+      .item-row {
         grid-template-columns: 1fr 1fr 2.2rem;
         padding: .6rem;
         border: 1px solid var(--bd)
       }
 
-      .lt-row label:nth-child(2) {
+      .item-row label:nth-child(2) {
         grid-column: 1/-1;
         grid-row: 1
       }
 
-      .lt-row label span {
+      .item-row label span {
         position: static;
         display: block;
         font-size: .8rem;
         color: var(--mut)
       }
 
-      .lt-row .x {
+      .item-row .x {
         grid-column: 3;
         grid-row: 2
       }
 
-      .lt-row .line {
+      .item-row .line {
         grid-column: 1/-1
       }
     }
@@ -410,25 +406,25 @@
       outline-offset: 2px
     }
 
-    table.suivi {
+    table.summary {
       width: 100%;
       border-collapse: collapse;
       font-size: .92rem
     }
 
-    table.suivi th,
-    table.suivi td {
+    table.summary th,
+    table.summary td {
       padding: .5rem .6rem;
       text-align: left;
       border-bottom: 1px solid #ddd
     }
 
-    table.suivi th {
+    table.summary th {
       color: var(--mut);
       font-weight: 600
     }
 
-    table.suivi .num {
+    table.summary .num {
       text-align: right;
       white-space: nowrap
     }
@@ -437,18 +433,18 @@
       overflow-x: auto
     }
 
-    dl.infos {
+    dl.details {
       display: grid;
       grid-template-columns: max-content 1fr;
       gap: .3rem 1.2rem;
       margin: .6rem 0
     }
 
-    dl.infos dt {
+    dl.details dt {
       color: var(--mut)
     }
 
-    dl.infos dd {
+    dl.details dd {
       margin: 0;
       font-weight: 600
     }
@@ -518,94 +514,91 @@
   </header>
 
   <main>
-    <!-- Écran 1 : connexion -->
     <section class="card" id="login">
       <h2>Connexion</h2>
       <form id="loginForm" novalidate>
         <label class="f" for="mail">Adresse e-mail</label>
         <input type="email" id="mail" autocomplete="username" required>
-        <label class="f" for="mdp">Mot de passe</label>
+        <label class="f" for="password">Mot de passe</label>
         <div class="pw">
-          <input type="password" id="mdp" autocomplete="current-password" required>
-          <button type="button" class="btn ghost" id="mdpToggle" aria-pressed="false" aria-controls="mdp">Afficher</button>
+          <input type="password" id="password" autocomplete="current-password" required>
+          <button type="button" class="btn ghost" id="passwordToggle" aria-pressed="false" aria-controls="password">Afficher</button>
         </div>
-        <p class="err" id="loginErr" role="alert"></p>
-        <button type="submit" class="btn big" id="loginBtn">Se connecter</button>
+        <p class="err" id="loginError" role="alert"></p>
+        <button type="submit" class="btn big" id="loginButton">Se connecter</button>
       </form>
     </section>
 
     <div id="app" class="hidden">
       <div class="bar-top">
         <p class="mut" id="who"></p>
-        <button type="button" class="btn ghost small" id="logout">Se déconnecter</button>
+        <button type="button" class="btn ghost small" id="logoutButton">Se déconnecter</button>
       </div>
 
-      <!-- Écran 2 : ma demande (consultation) -->
       <section class="card hidden" id="view">
         <div class="head">
           <h2>Ma demande</h2>
           <div class="right">
-            <span class="mut" id="vMaj" style="margin:0"></span>
-            <button type="button" class="btn ghost small" id="vRefresh">Actualiser</button>
+            <span class="mut" id="updatedAt" style="margin:0"></span>
+            <button type="button" class="btn ghost small" id="refreshButton">Actualiser</button>
           </div>
         </div>
-        <p class="warn hidden" id="vRefus" role="status"></p>
-        <ol class="steps" id="vSteps" aria-label="Avancement du remboursement"></ol>
-        <dl class="infos">
+        <p class="warn hidden" id="refusalBanner" role="status"></p>
+        <ol class="steps" id="steps" aria-label="Avancement du remboursement"></ol>
+        <dl class="details">
           <dt>N° de demande</dt>
-          <dd id="vId"></dd>
+          <dd id="requestNumber"></dd>
           <dt>Téléphone</dt>
-          <dd id="vTel"></dd>
+          <dd id="requestPhone"></dd>
           <dt>Montant total demandé</dt>
-          <dd id="vTotal"></dd>
-          <dt id="vRmbT" class="hidden">Montant remboursé</dt>
-          <dd id="vRmb" class="hidden"></dd>
+          <dd id="requestTotal"></dd>
+          <dt id="refundLabel" class="hidden">Montant remboursé</dt>
+          <dd id="refundAmount" class="hidden"></dd>
         </dl>
         <h3>Détail des lignes</h3>
-        <div class="scroll" id="vLignes"></div>
+        <div class="scroll" id="requestLines"></div>
         <h3>Justificatifs</h3>
-        <ul class="files" id="vFichiers"></ul>
-        <p class="err" id="vErr" role="alert"></p>
-        <p class="ok hidden" id="vOk" role="status"></p>
+        <ul class="files" id="requestFiles"></ul>
+        <p class="err" id="viewError" role="alert"></p>
+        <p class="ok hidden" id="viewMessage" role="status"></p>
         <div class="actions">
-          <button type="button" class="btn" id="vModif">Modifier ma demande</button>
-          <button type="button" class="btn ghost" id="vNdf">Télécharger la note de frais (PDF)</button>
-          <button type="button" class="btn ghost" id="vSuppr">Supprimer ma demande</button>
+          <button type="button" class="btn" id="editButton">Modifier ma demande</button>
+          <button type="button" class="btn ghost" id="ndfButton">Télécharger la note de frais (PDF)</button>
+          <button type="button" class="btn ghost" id="deleteButton">Supprimer ma demande</button>
         </div>
-        <p class="mut hidden" id="vVerrou">Votre demande est verrouillée (note de frais signée déposée ou remboursement effectué) : elle ne peut plus être modifiée ni supprimée.</p>
-        <div class="sign" id="vSign">
+        <p class="mut hidden" id="lockedNote">Votre demande est verrouillée (note de frais signée déposée ou remboursement effectué) : elle ne peut plus être modifiée ni supprimée.</p>
+        <div class="sign" id="signBox">
           <h3 style="margin-top:0">Signature de la note de frais</h3>
-          <p class="mut" id="vSignTxt"></p>
-          <label class="check"><input type="checkbox" id="vCertify"><span>Je certifie avoir vérifié toutes les informations de la note de frais, puis l'avoir datée et signée.</span></label>
+          <p class="mut" id="signText"></p>
+          <label class="check"><input type="checkbox" id="certify"><span>Je certifie avoir vérifié toutes les informations de la note de frais, puis l'avoir datée et signée.</span></label>
           <div class="actions">
-            <label class="btn">Envoyer la note de frais signée (PDF)<input type="file" class="sr" id="vSignFile" accept=".pdf,application/pdf"></label>
-            <button type="button" class="btn ghost" id="vSigned">Télécharger ma note de frais signée</button>
+            <label class="btn">Envoyer la note de frais signée (PDF)<input type="file" class="sr" id="signedFile" accept=".pdf,application/pdf"></label>
+            <button type="button" class="btn ghost" id="signedButton">Télécharger ma note de frais signée</button>
           </div>
         </div>
       </section>
 
-      <!-- Écran 3 : formulaire NDF -->
       <section class="card hidden" id="formCard">
-        <h2 id="formTitre">Note de frais</h2>
-        <p class="mut" id="fStatut"></p>
-        <p class="warn hidden" id="banniere"></p>
+        <h2 id="formTitle">Note de frais</h2>
+        <p class="mut" id="formStatus"></p>
+        <p class="warn hidden" id="editBanner"></p>
         <p class="note">Les factures et les tickets de caisses sont les seuls documents acceptés. Les tickets de carte, les captures
           de compte bancaire ou les « j'te jure j'ai payé » ne sont pas acceptés.</p>
         <h3>Identité <span class="req">*</span></h3>
-        <label class="f" for="fNom">Nom</label>
-        <input type="text" id="fNom" maxlength="80" autocomplete="family-name">
-        <label class="f" for="fPrenom">Prénom</label>
-        <input type="text" id="fPrenom" maxlength="80" autocomplete="given-name">
-        <label class="f" for="fTel">Téléphone</label>
-        <input type="tel" id="fTel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78">
-        <p class="err" id="idErr" role="alert"></p>
-        <div id="zoneTableau"></div>
-        <div id="zoneFichiers"></div>
-        <div id="zonePresence"></div>
-        <div id="zoneRib"></div>
-        <p class="err" id="sendErr" role="alert"></p>
-        <button type="button" class="btn big" id="send">Envoyer ma demande</button>
-        <p><button type="button" class="btn ghost big" id="cancelForm" style="margin-top:.6rem">Annuler et revenir à la page de suivi</button></p>
+        <label class="f" for="lastName">Nom</label>
+        <input type="text" id="lastName" maxlength="80" autocomplete="family-name">
+        <label class="f" for="firstName">Prénom</label>
+        <input type="text" id="firstName" maxlength="80" autocomplete="given-name">
+        <label class="f" for="phone">Téléphone</label>
+        <input type="tel" id="phone" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78">
+        <p class="err" id="identityError" role="alert"></p>
+        <div id="linesZone"></div>
+        <div id="receiptsZone"></div>
+        <div id="presenceZone"></div>
+        <div id="ribZone"></div>
+        <p class="err" id="sendError" role="alert"></p>
+        <button type="button" class="btn big" id="sendButton">Envoyer ma demande</button>
+        <p><button type="button" class="btn ghost big" id="cancelButton" style="margin-top:.6rem">Annuler et revenir à la page de suivi</button></p>
       </section>
     </div>
   </main>
@@ -613,8 +606,8 @@
   <div id="overlay" class="hidden" role="alertdialog" aria-live="assertive">
     <div class="box">
       <h2>Envoi en cours…</h2>
-      <p id="sendMsg"></p>
-      <div class="bar"><i id="barFill"></i></div>
+      <p id="overlayMessage"></p>
+      <div class="bar"><i id="progressFill"></i></div>
       <p class="mut">Cela peut prendre un moment. Merci de ne pas fermer cette page.</p>
     </div>
   </div>
@@ -622,398 +615,400 @@
   <footer><a href="confidentialite.html">Politique de confidentialité</a></footer>
 
   <script>
-    /* ===== 1. OUTILS ===== */
-    const $ = id => document.getElementById(id);
-    const html = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-    const eur = c => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
-    const extension = n => (n.match(/\.([A-Za-z0-9]+)$/) || ['', ''])[1].toLowerCase();
-    const plusDeCentimes = v => Math.abs(v * 100 - Math.round(v * 100)) > 1e-6;
-    // Même formule que le serveur : prix arrondi au centime, puis quantité × centimes
-    const centimes = l => Math.round((+l.qte || 0) * Math.round((+l.pu || 0) * 100));
-    const totalCentimes = lignes => (lignes || []).reduce((s, l) => s + centimes(l), 0);
-    const taille = n => !n ? '' : n < 1048576 ? Math.ceil(n / 1024) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
-    const ecrireLabel = (el, txt, obligatoire) => { el.textContent = txt; if (obligatoire) el.append(html('<span class="req"> *</span>')); };
-
-    /* ===== 2. SERVEUR ===== */
     const API = 'https://script.google.com/macros/s/AKfycbw06mdL5LWaf2q-mwQIufA5VphV-vYkW8kgAOSV4Eri36pFMubS_Ur-d5cai_GTh6zflA/exec';
-    let creds = null;      // { mail, mdp } gardés en mémoire uniquement (jamais stockés)
-    let ctx = null;        // réponse du serveur : { user, request, steps, status, limites… } ; renvoyée par chaque action
-    let reqId = '', modif = false;
-    let MAX_FILES = 10, MAX_BYTES = 10 * 1024 * 1024, EXT_OK = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'pdf'];
+
+    const $ = id => document.getElementById(id);
+    const html = source => { const t = document.createElement('template'); t.innerHTML = source.trim(); return t.content.firstChild; };
+    const euros = cents => (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+    const fileExtension = name => (name.match(/\.([A-Za-z0-9]+)$/) || ['', ''])[1].toLowerCase();
+    const hasSubCents = v => Math.abs(v * 100 - Math.round(v * 100)) > 1e-6;
+    // Même calcul que le serveur : prix arrondi au centime, puis quantité × centimes
+    const lineCents = l => Math.round((+l.qty || 0) * Math.round((+l.unitPrice || 0) * 100));
+    const tableCents = lines => (lines || []).reduce((sum, l) => sum + lineCents(l), 0);
+    const fileSize = n => !n ? '' : n < 1048576 ? Math.ceil(n / 1024) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+    const setTitle = (node, text, required) => { node.textContent = text; if (required) node.append(html('<span class="req"> *</span>')); };
+
+    let credentials = null;    // { mail, password } gardés en mémoire uniquement, jamais stockés
+    let context = null;        // renvoyé par chaque action : { user, request, steps, status, limites du formulaire }
+    let requestId = '', isEdit = false;
+    let MAX_FILES = 10, MAX_BYTES = 10 * 1024 * 1024, ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'pdf'];
 
     async function call(payload) {
-      const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 180000);
-      let j;
+      const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 180000);
+      let res;
       try {
-        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, mail: creds.mail, password: creds.mdp }), signal: stop.signal });
-        j = await r.json();
+        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, mail: credentials.mail, password: credentials.password }), signal: abort.signal });
+        res = await r.json();
       } catch (_) { throw Error('Le serveur ne répond pas. Vérifiez votre connexion et réessayez ; si l’erreur persiste, contactez la trésorerie.'); }
-      finally { clearTimeout(minuteur); }
-      if (j.ok === false) { const e = Error(j.error || 'Erreur serveur'); e.code = j.code; throw e; }
-      return j;
+      finally { clearTimeout(timer); }
+      if (res.ok === false) { const e = Error(res.error || 'Erreur serveur'); e.code = res.code; throw e; }
+      return res;
     }
 
-    /* ===== 3. COMPOSANTS ===== */
-    // Saisie d'un nombre au clavier uniquement : champ texte (ni molette, ni flèches, ni boutons +/−). On ne garde que chiffres, « , » ou « . » (une fois) et, pour un prix, un « - » au début
-    function nettoyer(champ, signe) {
-      let v = champ.value.replace(signe ? /[^0-9.,-]/g : /[^0-9.,]/g, '');
-      if (signe) v = (v.startsWith('-') ? '-' : '') + v.replace(/-/g, '');
+    // Saisie d'un nombre au clavier : chiffres, une seule virgule ou un seul point et, pour un prix, un « - » au début
+    function cleanNumber(input, allowMinus) {
+      let v = input.value.replace(allowMinus ? /[^0-9.,-]/g : /[^0-9.,]/g, '');
+      if (allowMinus) v = (v.startsWith('-') ? '-' : '') + v.replace(/-/g, '');
       const i = v.search(/[.,]/);
       if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '');
-      if (v === champ.value) return;
-      const p = Math.max(0, (champ.selectionStart ?? v.length) - (champ.value.length - v.length));
-      champ.value = v; champ.setSelectionRange(p, p);
+      if (v === input.value) return;
+      const caret = Math.max(0, (input.selectionStart ?? v.length) - (input.value.length - v.length));
+      input.value = v; input.setSelectionRange(caret, caret);
     }
 
-    // Tableau nom / quantité / prix unitaire
-    function tableau() {
-      const el = html(`<div><h3></h3>
-    <div class="lt-head"><span>Quantité</span><span>Référence</span><span>Prix unitaire</span><span style="text-align:right">Total</span><span></span></div>
+    function linesTable() {
+      const root = html(`<div><h3></h3>
+    <div class="item-head"><span>Quantité</span><span>Référence</span><span>Prix unitaire</span><span style="text-align:right">Total</span><span></span></div>
     <div class="rows"></div>
     <button type="button" class="btn ghost add">+ Ajouter une ligne</button>
     <p class="total">Total : <strong>0,00 €</strong></p><p class="err" role="alert"></p></div>`);
-      ecrireLabel(el.querySelector('h3'), 'Tableau de la NDF', true);
-      const lignes = el.querySelector('.rows'), total = el.querySelector('.total strong'), msg = el.querySelector('.err');
+      setTitle(root.querySelector('h3'), 'Tableau de la NDF', true);
+      const rows = root.querySelector('.rows'), total = root.querySelector('.total strong'), message = root.querySelector('.err');
+      const readRow = row => ({ label: row.querySelector('.name').value.trim(), qty: row.querySelector('.qty').value.replace(',', '.'), unitPrice: row.querySelector('.price').value.replace(',', '.') });
+      const isFilled = l => l.label || l.qty || l.unitPrice;
 
-      // La virgule est acceptée : elle est convertie en point avant calcul et envoi
-      const lire = d => ({ nom: d.querySelector('.name').value.trim(), qte: d.querySelector('.qty').value.replace(',', '.'), pu: d.querySelector('.price').value.replace(',', '.') });
-      const remplie = l => l.nom || l.qte || l.pu;
-
-      function recalculer() {
-        let somme = 0;
-        [...lignes.children].forEach(d => { const c = centimes(lire(d)); d.querySelector('.line').textContent = eur(c); somme += c; });
-        total.textContent = eur(somme); total.classList.toggle('neg', somme < 0);
-        return somme;
+      function recompute() {
+        let sum = 0;
+        [...rows.children].forEach(row => { const c = lineCents(readRow(row)); row.querySelector('.line').textContent = euros(c); sum += c; });
+        total.textContent = euros(sum); total.classList.toggle('neg', sum < 0);
+        return sum;
       }
-      function message() {
-        const toutes = [...lignes.children].map(lire), utiles = toutes.filter(remplie), somme = recalculer();
-        const mauvaise = toutes.findIndex(l => remplie(l) && (!l.nom || !(+l.qte > 0) || l.pu === '' || isNaN(+l.pu)));
-        if (!utiles.length) return 'Ajoutez au moins une ligne avec une référence, une quantité et un prix unitaire.';
-        if (mauvaise >= 0) return `La ligne ${mauvaise + 1} est incomplète : il faut une référence, une quantité positive et un prix unitaire.`;
-        if (utiles.some(l => plusDeCentimes(+l.pu))) return 'Les prix unitaires doivent être exprimés au centime près (2 décimales maximum).';
-        if (somme <= 0) return 'Le total général doit être strictement positif.';
+      function problem() {
+        const all = [...rows.children].map(readRow), filled = all.filter(isFilled), sum = recompute();
+        const bad = all.findIndex(l => isFilled(l) && (!l.label || !(+l.qty > 0) || l.unitPrice === '' || isNaN(+l.unitPrice)));
+        if (!filled.length) return 'Ajoutez au moins une ligne avec une référence, une quantité et un prix unitaire.';
+        if (bad >= 0) return `La ligne ${bad + 1} est incomplète : il faut une référence, une quantité positive et un prix unitaire.`;
+        if (filled.some(l => hasSubCents(+l.unitPrice))) return 'Les prix unitaires doivent être exprimés au centime près (2 décimales maximum).';
+        if (sum <= 0) return 'Le total général doit être strictement positif.';
         return '';
       }
-      const valider = () => { msg.textContent = message(); return !msg.textContent; };
+      const validate = () => { message.textContent = problem(); return !message.textContent; };
 
-      function ajouter({ nom = '', qte = '', pu = '' } = {}) {
-        const d = html(`<div class="lt-row">
+      function addRow({ label = '', qty = '', unitPrice = '' } = {}) {
+        const row = html(`<div class="item-row">
       <label><span>Quantité</span><input type="text" class="qty num" inputmode="decimal" autocomplete="off" placeholder="1"></label>
       <label><span>Nom</span><input type="text" class="name" maxlength="200" placeholder="Ex : Billet de train"></label>
       <label><span>Prix unitaire (€)</span><input type="text" class="price num" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
       <output class="line">0,00 €</output>
       <button type="button" class="x" aria-label="Supprimer la ligne">×</button></div>`);
-        d.querySelector('.name').value = nom; d.querySelector('.qty').value = qte; d.querySelector('.price').value = pu;
-        d.addEventListener('input', e => {
-          if (e.target.matches('.qty, .price')) nettoyer(e.target, e.target.classList.contains('price'));
-          recalculer(); if (msg.textContent) valider();
+        row.querySelector('.name').value = label; row.querySelector('.qty').value = qty; row.querySelector('.price').value = unitPrice;
+        row.addEventListener('input', e => {
+          if (e.target.matches('.qty, .price')) cleanNumber(e.target, e.target.classList.contains('price'));
+          recompute(); if (message.textContent) validate();
         });
-        d.querySelector('.x').onclick = () => {
-          if (lignes.children.length > 1) d.remove(); else d.querySelectorAll('input').forEach(i => i.value = '');
-          recalculer();
+        row.querySelector('.x').onclick = () => {
+          if (rows.children.length > 1) row.remove(); else row.querySelectorAll('input').forEach(i => i.value = '');
+          recompute();
         };
-        lignes.append(d); recalculer();
+        rows.append(row); recompute();
       }
-      el.querySelector('.add').onclick = () => ajouter();
-      const remplir = liste => {
-        lignes.innerHTML = '';
-        (liste || []).forEach(l => ajouter({ nom: String(l.nom), qte: String(l.qte), pu: String(l.pu) }));
-        if (!lignes.children.length) ajouter();
-        msg.textContent = '';
+      root.querySelector('.add').onclick = () => addRow();
+      const fill = lines => {
+        rows.innerHTML = '';
+        (lines || []).forEach(l => addRow({ label: String(l.label), qty: String(l.qty), unitPrice: String(l.unitPrice) }));
+        if (!rows.children.length) addRow();
+        message.textContent = '';
       };
-      ajouter();
-      return { el, valider, remplir, vider: () => remplir([]), valeur: () => [...lignes.children].map(lire).filter(remplie) };
+      addRow();
+      return { root, validate, fill, clear: () => fill([]), value: () => [...rows.children].map(readRow).filter(isFilled) };
     }
 
-    // Dépôt de fichiers : justificatifs (plusieurs) ou document unique (RIB, justificatif de présence : un seul PDF, remplacé à chaque ajout)
-    function fichiers({ titre, aide, bouton, vide, unique = false, ext = null }) {
-      let liste = [], avis = '';
-      const el = html(`<div><h3></h3><p class="mut"></p>
+    // Dépôt de fichiers : plusieurs justificatifs, ou un document unique (RIB, présence) remplacé à chaque ajout
+    function filePicker({ title, help, buttonText, emptyMessage, single = false, extensions = null }) {
+      let list = [], notice = '';
+      const root = html(`<div><h3></h3><p class="mut"></p>
     <label class="btn ghost"><input type="file" class="sr"></label>
     <ul class="files"></ul><p class="err" role="alert"></p></div>`);
-      ecrireLabel(el.querySelector('h3'), titre, true);
-      el.querySelector('.mut').textContent = aide;
-      el.querySelector('label').prepend(bouton);
-      const input = el.querySelector('input'), ul = el.querySelector('ul'), msg = el.querySelector('.err');
-      const autorises = () => ext || EXT_OK;
-      input.multiple = !unique;
-      input.accept = autorises().map(x => '.' + x).join(',');
+      setTitle(root.querySelector('h3'), title, true);
+      root.querySelector('.mut').textContent = help;
+      root.querySelector('label').prepend(buttonText);
+      const input = root.querySelector('input'), ul = root.querySelector('ul'), message = root.querySelector('.err');
+      const allowed = () => extensions || ALLOWED_EXT;
+      input.multiple = !single;
+      input.accept = allowed().map(x => '.' + x).join(',');
 
-      function dessiner() {
+      function render() {
         ul.innerHTML = '';
-        liste.forEach((f, i) => {
+        list.forEach((f, i) => {
           const li = html('<li><span></span><small></small><button type="button" class="x" aria-label="Retirer ce fichier">×</button></li>');
           li.querySelector('span').textContent = f.name;
-          li.querySelector('small').textContent = taille(f.size);
-          li.querySelector('button').onclick = () => { liste.splice(i, 1); avis = ''; dessiner(); if (msg.textContent) valider(); };
+          li.querySelector('small').textContent = fileSize(f.size);
+          li.querySelector('button').onclick = () => { list.splice(i, 1); notice = ''; render(); if (message.textContent) validate(); };
           ul.append(li);
         });
       }
-      const probleme = f =>
-        !autorises().includes(extension(f.name)) ? `« ${f.name} » : format refusé. ${ext ? 'Ce fichier doit être un PDF.' : 'Téléversez un PDF ou une image.'}` :
+      const problemWith = f =>
+        !allowed().includes(fileExtension(f.name)) ? `« ${f.name} » : format refusé. ${extensions ? 'Ce fichier doit être un PDF.' : 'Téléversez un PDF ou une image.'}` :
           !f.size ? `« ${f.name} » est vide.` :
             f.size > MAX_BYTES ? `« ${f.name} » dépasse ${MAX_BYTES / 1048576} Mo.` : '';
 
       input.onchange = e => {
-        const refus = [];
+        const refused = [];
         for (const f of e.target.files) {
-          const p = probleme(f);
-          if (p) { refus.push(p); continue; }
-          if (unique) { liste = [f]; continue; }
-          if (liste.some(x => x.name === f.name && x.size === f.size)) continue;
-          if (liste.length >= MAX_FILES) { refus.push(`${MAX_FILES} fichiers maximum : « ${f.name} » non ajouté.`); continue; }
-          liste.push(f);
+          const problem = problemWith(f);
+          if (problem) { refused.push(problem); continue; }
+          if (single) { list = [f]; continue; }
+          if (list.some(x => x.name === f.name && x.size === f.size)) continue;
+          if (list.length >= MAX_FILES) { refused.push(`${MAX_FILES} fichiers maximum : « ${f.name} » non ajouté.`); continue; }
+          list.push(f);
         }
-        avis = refus.join(' '); e.target.value = ''; dessiner(); valider();
+        notice = refused.join(' '); e.target.value = ''; render(); validate();
       };
-      function valider() { msg.textContent = avis || (liste.length ? '' : vide); return !msg.textContent; }
-      const precharger = items => { liste = (items || []).map(f => ({ name: f.name, size: f.size || 0, fileId: f.id })); avis = ''; dessiner(); };
-      return { el, valider, precharger, valeur: () => liste, vider: () => { liste = []; avis = ''; dessiner(); msg.textContent = ''; } };
+      function validate() { message.textContent = notice || (list.length ? '' : emptyMessage); return !message.textContent; }
+      const preload = items => { list = (items || []).map(f => ({ name: f.name, size: f.size || 0, fileId: f.id })); notice = ''; render(); };
+      return { root, validate, preload, value: () => list, clear: () => { list = []; notice = ''; render(); message.textContent = ''; } };
     }
 
-    const tableauNDF = tableau();
-    const fichiersNDF = fichiers({ titre: 'Justificatifs', aide: 'Photos ou PDF uniquement (JPEG, PNG, HEIC, PDF) : 10 fichiers maximum, 10 Mo chacun.', bouton: 'Ajouter des fichiers', vide: 'Ajoutez au moins un justificatif (photo, PDF…).' });
-    const presenceNDF = fichiers({ titre: 'Justificatif de présence au forum', aide: 'Un seul fichier PDF (10 Mo maximum).', bouton: 'Choisir le justificatif (PDF)', vide: 'Ajoutez votre justificatif de présence au forum (PDF).', unique: true, ext: ['pdf'] });
-    const ribNDF = fichiers({ titre: 'RIB', aide: 'Un seul fichier PDF (10 Mo maximum).', bouton: 'Choisir le RIB (PDF)', vide: 'Ajoutez votre RIB (PDF).', unique: true, ext: ['pdf'] });
-    $('zoneTableau').append(tableauNDF.el);
-    $('zoneFichiers').append(fichiersNDF.el);
-    $('zonePresence').append(presenceNDF.el);
-    $('zoneRib').append(ribNDF.el);
-    const viderFormulaire = () => { tableauNDF.vider(); fichiersNDF.vider(); presenceNDF.vider(); ribNDF.vider(); };
+    const linesInput = linesTable();
+    const receiptsInput = filePicker({ title: 'Justificatifs', help: 'Photos ou PDF uniquement (JPEG, PNG, HEIC, PDF) : 10 fichiers maximum, 10 Mo chacun.', buttonText: 'Ajouter des fichiers', emptyMessage: 'Ajoutez au moins un justificatif (photo, PDF…).' });
+    const presenceInput = filePicker({ title: 'Justificatif de présence au forum', help: 'Un seul fichier PDF (10 Mo maximum).', buttonText: 'Choisir le justificatif (PDF)', emptyMessage: 'Ajoutez votre justificatif de présence au forum (PDF).', single: true, extensions: ['pdf'] });
+    const ribInput = filePicker({ title: 'RIB', help: 'Un seul fichier PDF (10 Mo maximum).', buttonText: 'Choisir le RIB (PDF)', emptyMessage: 'Ajoutez votre RIB (PDF).', single: true, extensions: ['pdf'] });
+    $('linesZone').append(linesInput.root);
+    $('receiptsZone').append(receiptsInput.root);
+    $('presenceZone').append(presenceInput.root);
+    $('ribZone').append(ribInput.root);
+    const clearForm = () => { linesInput.clear(); receiptsInput.clear(); presenceInput.clear(); ribInput.clear(); };
 
-    /* ===== 4. ÉCRANS ===== */
-    function ecran(nom) {                        // 'login' | 'view' | 'form'
-      $('login').classList.toggle('hidden', nom !== 'login');
-      $('app').classList.toggle('hidden', nom === 'login');
-      $('view').classList.toggle('hidden', nom !== 'view');
-      $('formCard').classList.toggle('hidden', nom !== 'form');
+    // name : 'login' | 'view' | 'form'
+    function showScreen(name) {
+      $('login').classList.toggle('hidden', name !== 'login');
+      $('app').classList.toggle('hidden', name === 'login');
+      $('view').classList.toggle('hidden', name !== 'view');
+      $('formCard').classList.toggle('hidden', name !== 'form');
       window.scrollTo({ top: 0 });
     }
 
-    function appliquerContexte(x) {
-      ctx = x;
-      if (x.max_files) MAX_FILES = x.max_files;
-      if (x.max_file_bytes) MAX_BYTES = x.max_file_bytes;
-      if (Array.isArray(x.ext_ok)) EXT_OK = x.ext_ok;
-      const u = x.user || {};
-      $('who').textContent = 'Connecté : ' + (((u.first_name || '') + ' ' + (u.name || '')).trim() || creds.mail);
+    // Fenêtre « Envoi en cours… » (envoi du formulaire et de la NDF signée)
+    const setProgress = (text, percent) => { $('overlayMessage').textContent = text; $('progressFill').style.width = percent + '%'; };
+    function showOverlay(visible) {
+      if (visible) setProgress('Préparation…', 5);
+      $('overlay').classList.toggle('hidden', !visible);
+    }
+    const toBase64 = file => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = () => reject(Error('Lecture du fichier impossible.'));
+      reader.readAsDataURL(file);
+    });
+
+    function applyContext(c) {
+      context = c;
+      if (c.max_files) MAX_FILES = c.max_files;
+      if (c.max_file_bytes) MAX_BYTES = c.max_file_bytes;
+      if (Array.isArray(c.ext_ok)) ALLOWED_EXT = c.ext_ok;
+      const u = c.user || {};
+      $('who').textContent = 'Connecté : ' + (((u.first_name || '') + ' ' + (u.name || '')).trim() || credentials.mail);
     }
 
-    // Avancement : étapes passées cochées, étape en cours en gras
-    function dessinerEtapes(statut) {
-      const etapes = (ctx && ctx.steps) || [], now = etapes.indexOf(statut);
-      $('vSteps').replaceChildren(...etapes.map((e, i) => {
+    function renderSteps(status) {
+      const steps = (context && context.steps) || [], current = steps.indexOf(status);
+      $('steps').replaceChildren(...steps.map((step, i) => {
         const li = document.createElement('li');
-        li.textContent = e; li.className = i < now ? 'done' : i === now ? 'now' : '';
-        if (i === now) li.setAttribute('aria-current', 'step');
+        li.textContent = step; li.className = i < current ? 'done' : i === current ? 'now' : '';
+        if (i === current) li.setAttribute('aria-current', 'step');
         return li;
       }));
     }
 
-    // Écran « Ma demande » : toujours la même page ; les boutons sont grisés tant que l'étape correspondante n'est pas atteinte
-    function montrerDemande(ok) {
-      const existe = !!ctx.request, d = ctx.request || {}, can = d.can || {};
-      dessinerEtapes(existe ? d.status : ctx.status);
-      $('vMaj').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      $('vId').textContent = d.id || '—';
-      $('vTel').textContent = d.phone || '—';
-      $('vTotal').textContent = existe ? eur(d.total_cents != null ? d.total_cents : totalCentimes(d.table)) : '—';
-      $('vLignes').innerHTML = '';
-      const t = html('<table class="suivi"><thead><tr><th class="num">Quantité</th><th>Référence</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
+    // Écran « Ma demande » : les boutons sont grisés tant que l'étape correspondante n'est pas atteinte
+    function showRequest(successMessage) {
+      const exists = !!context.request, d = context.request || {}, can = d.can || {};
+      renderSteps(exists ? d.status : context.status);
+      $('updatedAt').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      $('requestNumber').textContent = d.id || '—';
+      $('requestPhone').textContent = d.phone || '—';
+      $('requestTotal').textContent = exists ? euros(d.total_cents != null ? d.total_cents : tableCents(d.table)) : '—';
+      const table = html('<table class="summary"><thead><tr><th class="num">Quantité</th><th>Référence</th><th class="num">Prix unitaire</th><th class="num">Total</th></tr></thead><tbody></tbody></table>');
       (d.table || []).forEach(l => {
         const tr = document.createElement('tr');
-        [[String(l.qte).replace('.', ','), 'num'], [l.nom, ''], [eur(Math.round((+l.pu || 0) * 100)), 'num'], [eur(centimes(l)), 'num']].forEach(([v, c]) => {
-          const td = document.createElement('td'); td.textContent = v; if (c) td.className = c; tr.append(td);
+        [[String(l.qty).replace('.', ','), 'num'], [l.label, ''], [euros(Math.round((+l.unitPrice || 0) * 100)), 'num'], [euros(lineCents(l)), 'num']].forEach(([text, cls]) => {
+          const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td);
         });
-        t.querySelector('tbody').append(tr);
+        table.querySelector('tbody').append(tr);
       });
-      $('vLignes').append(t);
-      $('vFichiers').innerHTML = '';
-      [...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []), ...(d.presence ? [{ ...d.presence, name: 'Présence au forum : ' + d.presence.name }] : []), ...(d.files || [])].forEach(f => {
+      $('requestLines').replaceChildren(table);
+      $('requestFiles').replaceChildren(...[...(d.rib ? [{ ...d.rib, name: 'RIB : ' + d.rib.name }] : []), ...(d.presence ? [{ ...d.presence, name: 'Présence au forum : ' + d.presence.name }] : []), ...(d.files || [])].map(f => {
         const li = html('<li><span></span><small></small></li>');
         li.querySelector('span').textContent = f.name;
-        li.querySelector('small').textContent = taille(f.size);
-        $('vFichiers').append(li);
-      });
-      $('vRefus').textContent = d.refusal ? 'Votre demande a été refusée par la trésorerie. Motif : ' + d.refusal + ' — modifiez-la puis renvoyez-la.' : '';
-      $('vRefus').classList.toggle('hidden', !d.refusal);
-      $('vModif').textContent = existe ? 'Modifier ma demande' : 'Faire ma demande';
-      $('vModif').disabled = existe && !can.edit;
-      $('vSuppr').disabled = !can.edit;
-      $('vVerrou').classList.toggle('hidden', !existe || !!can.edit);
-      $('vNdf').disabled = !can.ndf;
-      $('vSigned').disabled = !can.signed;
-      $('vCertify').checked = false; $('vCertify').disabled = !can.sign;
-      $('vSignFile').disabled = !can.sign;
-      $('vSignFile').parentElement.classList.toggle('off', !can.sign);
-      $('vSignTxt').textContent = can.signed
+        li.querySelector('small').textContent = fileSize(f.size);
+        return li;
+      }));
+      $('refusalBanner').textContent = d.refusal ? 'Votre demande a été refusée par la trésorerie. Motif : ' + d.refusal + ' — modifiez-la puis renvoyez-la.' : '';
+      $('refusalBanner').classList.toggle('hidden', !d.refusal);
+      $('editButton').textContent = exists ? 'Modifier ma demande' : 'Faire ma demande';
+      $('editButton').disabled = exists && !can.edit;
+      $('deleteButton').disabled = !can.edit;
+      $('lockedNote').classList.toggle('hidden', !exists || !!can.edit);
+      $('ndfButton').disabled = !can.ndf;
+      $('signedButton').disabled = !can.signed;
+      $('certify').checked = false; $('certify').disabled = !can.sign;
+      $('signedFile').disabled = !can.sign;
+      $('signedFile').parentElement.classList.toggle('off', !can.sign);
+      $('signText').textContent = can.signed
         ? 'Votre note de frais signée a bien été reçue : elle ne peut plus être modifiée. La trésorerie va procéder au virement.'
         : can.sign
           ? 'Téléchargez la note de frais (vous l’avez aussi reçue par e-mail), vérifiez-la, datez-la et signez-la dans le cadre « Signature du bénéficiaire », puis déposez ici le PDF signé. Attention : une fois déposée, vous ne pourrez plus modifier ni supprimer votre demande. Si vous modifiez votre demande avant, la note de frais sera refaite et à signer de nouveau.'
           : 'Cette étape sera disponible lorsque la trésorerie aura validé votre demande et que la note de frais vous aura été envoyée.';
-      const rmb = d.amount_rmb_cents != null;
-      $('vRmbT').classList.toggle('hidden', !rmb); $('vRmb').classList.toggle('hidden', !rmb);
-      if (rmb) $('vRmb').textContent = eur(d.amount_rmb_cents);
-      $('vErr').textContent = '';
-      $('vOk').textContent = ok || ''; $('vOk').classList.toggle('hidden', !ok);
-      ecran('view');
+      const refunded = d.amount_rmb_cents != null;
+      $('refundLabel').classList.toggle('hidden', !refunded); $('refundAmount').classList.toggle('hidden', !refunded);
+      if (refunded) $('refundAmount').textContent = euros(d.amount_rmb_cents);
+      $('viewError').textContent = '';
+      $('viewMessage').textContent = successMessage || ''; $('viewMessage').classList.toggle('hidden', !successMessage);
+      showScreen('view');
     }
 
-    function ouvrirFormulaire(d) {
-      modif = !!d; reqId = d ? d.id : '';
-      dejaEnvoyes.clear();
-      viderFormulaire();
-      $('sendErr').textContent = ''; $('idErr').textContent = '';
-      const u = (ctx && ctx.user) || {};
-      $('fNom').value = d ? d.name : (u.name || ''); $('fPrenom').value = d ? d.first_name : (u.first_name || '');
-      $('fTel').value = (d && d.phone) || (ctx && ctx.last_phone) || '';      // téléphone de la demande, sinon le dernier connu
-      if (d) { tableauNDF.remplir(d.table); fichiersNDF.precharger(d.files); presenceNDF.precharger(d.presence ? [d.presence] : []); ribNDF.precharger(d.rib ? [d.rib] : []); }
-      $('formTitre').textContent = d ? 'Modifier ma demande ' + d.id : 'Note de frais';
-      $('fStatut').textContent = d ? '' : 'Statut : ' + ((ctx && ctx.status) || '');
-      $('banniere').textContent = 'Une fois envoyée, votre demande est mise à jour et le circuit de validation recommence.';
-      $('banniere').classList.toggle('hidden', !d);
-      ecran('form');
+    // d : la demande à modifier, ou null pour une nouvelle demande
+    function openForm(d) {
+      isEdit = !!d; requestId = d ? d.id : '';
+      uploaded.clear();
+      clearForm();
+      $('sendError').textContent = ''; $('identityError').textContent = '';
+      const u = (context && context.user) || {};
+      $('lastName').value = d ? d.name : (u.name || ''); $('firstName').value = d ? d.first_name : (u.first_name || '');
+      $('phone').value = (d && d.phone) || (context && context.last_phone) || '';
+      if (d) { linesInput.fill(d.table); receiptsInput.preload(d.files); presenceInput.preload(d.presence ? [d.presence] : []); ribInput.preload(d.rib ? [d.rib] : []); }
+      $('formTitle').textContent = d ? 'Modifier ma demande ' + d.id : 'Note de frais';
+      $('formStatus').textContent = d ? '' : 'Statut : ' + ((context && context.status) || '');
+      $('editBanner').textContent = 'Une fois envoyée, votre demande est mise à jour et le circuit de validation recommence.';
+      $('editBanner').classList.toggle('hidden', !d);
+      showScreen('form');
     }
 
-    /* ===== 5. CONNEXION ===== */
-    const masquerMdp = () => { $('mdp').type = 'password'; $('mdpToggle').textContent = 'Afficher'; $('mdpToggle').setAttribute('aria-pressed', 'false'); };
-    $('mdpToggle').onclick = () => {
-      const voir = $('mdp').type === 'password';
-      $('mdp').type = voir ? 'text' : 'password';
-      $('mdpToggle').textContent = voir ? 'Masquer' : 'Afficher';
-      $('mdpToggle').setAttribute('aria-pressed', String(voir));
+    const hidePassword = () => { $('password').type = 'password'; $('passwordToggle').textContent = 'Afficher'; $('passwordToggle').setAttribute('aria-pressed', 'false'); };
+    $('passwordToggle').onclick = () => {
+      const show = $('password').type === 'password';
+      $('password').type = show ? 'text' : 'password';
+      $('passwordToggle').textContent = show ? 'Masquer' : 'Afficher';
+      $('passwordToggle').setAttribute('aria-pressed', String(show));
     };
 
     $('loginForm').onsubmit = async e => {
       e.preventDefault();
-      const mail = $('mail').value.trim().toLowerCase(), mdp = $('mdp').value;
-      $('loginErr').textContent = '';
-      if (!mail || !mdp) { $('loginErr').textContent = 'Saisissez votre adresse e-mail et votre mot de passe.'; return; }
-      $('loginBtn').disabled = true; $('loginBtn').textContent = 'Connexion…';
-      creds = { mail, mdp };
+      const mail = $('mail').value.trim().toLowerCase(), password = $('password').value;
+      $('loginError').textContent = '';
+      if (!mail || !password) { $('loginError').textContent = 'Saisissez votre adresse e-mail et votre mot de passe.'; return; }
+      $('loginButton').disabled = true; $('loginButton').textContent = 'Connexion…';
+      credentials = { mail, password };
       try {
-        appliquerContexte(await call({ action: 'context' }));
-        $('mdp').value = ''; masquerMdp();
-        montrerDemande();
-      } catch (x) { creds = null; $('loginErr').textContent = x.message; }
-      finally { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Se connecter'; }
+        applyContext(await call({ action: 'context' }));
+        $('password').value = ''; hidePassword();
+        showRequest();
+      } catch (x) { credentials = null; $('loginError').textContent = x.message; }
+      finally { $('loginButton').disabled = false; $('loginButton').textContent = 'Se connecter'; }
     };
 
-    function deconnecter() {
-      creds = null; ctx = null; reqId = ''; modif = false; dejaEnvoyes.clear();
-      viderFormulaire();
-      $('fNom').value = ''; $('fPrenom').value = ''; $('fTel').value = '';
-      $('mail').value = ''; $('mdp').value = ''; masquerMdp(); $('loginErr').textContent = '';
-      ecran('login');
+    function logout() {
+      credentials = null; context = null; requestId = ''; isEdit = false; uploaded.clear();
+      clearForm();
+      $('lastName').value = ''; $('firstName').value = ''; $('phone').value = '';
+      $('mail').value = ''; $('password').value = ''; hidePassword(); $('loginError').textContent = '';
+      showScreen('login');
     }
-    $('logout').onclick = deconnecter;
+    $('logoutButton').onclick = logout;
 
-    /* ===== 6. ACTIONS SUR LA DEMANDE ===== */
     // Chaque action renvoie la demande à jour : un seul appel au serveur, puis la page se redessine
-    $('vModif').onclick = () => ouvrirFormulaire(ctx.request);
-    $('cancelForm').onclick = () => {
+    $('editButton').onclick = () => openForm(context.request);
+    $('cancelButton').onclick = () => {
       if (!confirm('Abandonner la saisie ? Les changements non envoyés seront perdus.')) return;
-      montrerDemande();
+      showRequest();
     };
 
-    $('vRefresh').onclick = async e => {
-      const b = e.currentTarget; b.disabled = true; b.textContent = 'Actualisation…'; $('vErr').textContent = '';
-      try { appliquerContexte(await call({ action: 'context' })); montrerDemande(); }
-      catch (x) { $('vErr').textContent = x.message; }
-      finally { b.disabled = false; b.textContent = 'Actualiser'; }
+    $('refreshButton').onclick = async e => {
+      const button = e.currentTarget;
+      button.disabled = true; button.textContent = 'Actualisation…'; $('viewError').textContent = '';
+      try { applyContext(await call({ action: 'context' })); showRequest(); }
+      catch (x) { $('viewError').textContent = x.message; }
+      finally { button.disabled = false; button.textContent = 'Actualiser'; }
     };
 
-    $('vSuppr').onclick = async e => {
+    $('deleteButton').onclick = async e => {
       if (!confirm('Supprimer définitivement cette demande ? Vous pourrez en créer une nouvelle ensuite.')) return;
-      const b = e.currentTarget; b.disabled = true; b.textContent = 'Suppression…'; $('vErr').textContent = '';
-      try { appliquerContexte(await call({ action: 'delete', request_id: ctx.request.id })); montrerDemande('Votre demande a été supprimée.'); }
-      catch (x) { $('vErr').textContent = x.message; b.disabled = false; }
-      finally { b.textContent = 'Supprimer ma demande'; }
-    };
-    // Même règle que le serveur : chiffres, espaces, points, tirets, parenthèses ; « + » possible au début ; 8 à 15 chiffres
-    const telOk = t => /^\+?[0-9 .()\-]+$/.test(t) && t.length <= 25 && (t.match(/\d/g) || []).length >= 8 && (t.match(/\d/g) || []).length <= 15;
-    const identiteOk = () => {
-      const tel = $('fTel').value.trim();
-      const ok = $('fNom').value.trim() && $('fPrenom').value.trim() && tel;
-      $('idErr').textContent = !ok ? 'Renseignez votre nom, votre prénom et votre numéro de téléphone.'
-        : !telOk(tel) ? 'Numéro de téléphone invalide (ex : 06 12 34 56 78 ou +33 6 12 34 56 78).' : '';
-      return !!ok && telOk(tel);
+      const button = e.currentTarget;
+      button.disabled = true; button.textContent = 'Suppression…'; $('viewError').textContent = '';
+      try { applyContext(await call({ action: 'delete', request_id: context.request.id })); showRequest('Votre demande a été supprimée.'); }
+      catch (x) { $('viewError').textContent = x.message; button.disabled = false; }
+      finally { button.textContent = 'Supprimer ma demande'; }
     };
 
-    function telecharger(nom, base64) {
-      const bin = atob(base64), octets = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([octets], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = /\.pdf$/i.test(nom) ? nom : nom + '.pdf';
-      document.body.append(a); a.click(); a.remove();
+    // Même règle que le serveur : chiffres, espaces, points, tirets, parenthèses, « + » au début, 8 à 15 chiffres
+    const isPhoneValid = t => /^\+?[0-9 .()\-]+$/.test(t) && t.length <= 25 && (t.match(/\d/g) || []).length >= 8 && (t.match(/\d/g) || []).length <= 15;
+    const checkIdentity = () => {
+      const phone = $('phone').value.trim();
+      const filled = $('lastName').value.trim() && $('firstName').value.trim() && phone;
+      $('identityError').textContent = !filled ? 'Renseignez votre nom, votre prénom et votre numéro de téléphone.'
+        : !isPhoneValid(phone) ? 'Numéro de téléphone invalide (ex : 06 12 34 56 78 ou +33 6 12 34 56 78).' : '';
+      return !!filled && isPhoneValid(phone);
+    };
+
+    function saveFile(name, base64) {
+      const binary = atob(base64), bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = /\.pdf$/i.test(name) ? name : name + '.pdf';
+      document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
-    const telechargerPdf = kind => async e => {
-      const b = e.currentTarget, texte = b.textContent;
-      b.disabled = true; b.textContent = 'Téléchargement…'; $('vErr').textContent = '';
-      try { const r = await call({ action: 'pdf', request_id: ctx.request.id, kind }); telecharger(r.name, r.data); }
-      catch (x) { $('vErr').textContent = x.message; }
-      finally { b.disabled = false; b.textContent = texte; }
+    const downloadPdf = kind => async e => {
+      const button = e.currentTarget, label = button.textContent;
+      button.disabled = true; button.textContent = 'Téléchargement…'; $('viewError').textContent = '';
+      try { const res = await call({ action: 'pdf', request_id: context.request.id, kind }); saveFile(res.name, res.data); }
+      catch (x) { $('viewError').textContent = x.message; }
+      finally { button.disabled = false; button.textContent = label; }
     };
-    $('vNdf').onclick = telechargerPdf('ndf');
-    $('vSigned').onclick = telechargerPdf('ndf_signed');
+    $('ndfButton').onclick = downloadPdf('ndf');
+    $('signedButton').onclick = downloadPdf('ndf_signed');
 
-    // Dépôt de la note de frais signée (PDF) : la case « je certifie » est exigée par le serveur
-    $('vSignFile').onchange = async e => {
-      const f = e.target.files[0]; e.target.value = '';
-      if (!f) return;
-      $('vErr').textContent = ''; $('vOk').classList.add('hidden');
-      if (!$('vCertify').checked) { $('vErr').textContent = 'Cochez la case certifiant que vous avez vérifié, daté et signé la note de frais, puis choisissez de nouveau le fichier.'; return; }
-      if (extension(f.name) !== 'pdf') { $('vErr').textContent = 'La note de frais signée doit être un fichier PDF.'; return; }
-      if (!f.size || f.size > MAX_BYTES) { $('vErr').textContent = 'Fichier vide ou supérieur à ' + MAX_BYTES / 1048576 + ' Mo.'; return; }
-      const entree = $('vSignFile'); entree.disabled = true;
-      $('vOk').textContent = 'Envoi de la note de frais signée…'; $('vOk').classList.remove('hidden');
+    // Dépôt de la NDF signée : la case « je certifie » est aussi exigée par le serveur
+    $('signedFile').onchange = async e => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      $('viewError').textContent = ''; $('viewMessage').classList.add('hidden');
+      if (!$('certify').checked) { $('viewError').textContent = 'Cochez la case certifiant que vous avez vérifié, daté et signé la note de frais, puis choisissez de nouveau le fichier.'; return; }
+      if (fileExtension(file.name) !== 'pdf') { $('viewError').textContent = 'La note de frais signée doit être un fichier PDF.'; return; }
+      if (!file.size || file.size > MAX_BYTES) { $('viewError').textContent = 'Fichier vide ou supérieur à ' + MAX_BYTES / 1048576 + ' Mo.'; return; }
+      showOverlay(true);
       try {
-        appliquerContexte(await call({ action: 'sign_ndf', request_id: ctx.request.id, certify: true, name: f.name, data: await base64(f) }));
-        montrerDemande('Votre note de frais signée a bien été envoyée à la trésorerie.');
-      } catch (x) { $('vOk').classList.add('hidden'); $('vErr').textContent = x.message; entree.disabled = false; }
+        setProgress('Lecture du fichier…', 20);
+        const data = await toBase64(file);
+        setProgress('Envoi de la note de frais signée…', 60);
+        applyContext(await call({ action: 'sign_ndf', request_id: context.request.id, certify: true, name: file.name, data }));
+        showRequest('Votre note de frais signée a bien été envoyée à la trésorerie.');
+      } catch (x) { $('viewError').textContent = x.message; }
+      finally { showOverlay(false); }
     };
 
-    /* ===== 7. ENVOI ===== */
-    const dejaEnvoyes = new Map();   // File -> fileId : un nouvel essai ne renvoie pas les fichiers déjà partis
-    const base64 = f => new Promise((ok, ko) => {
-      const r = new FileReader();
-      r.onload = () => ok(r.result.split(',')[1]);
-      r.onerror = () => ko(Error('Lecture du fichier impossible.'));
-      r.readAsDataURL(f);
-    });
-    const progression = (msg, pct) => { $('sendMsg').textContent = msg; $('barFill').style.width = pct + '%'; };
-    let enCours = false;
+    const uploaded = new Map();   // File -> fileId : un nouvel essai ne renvoie pas les fichiers déjà partis
+    let sending = false;
 
-    $('send').onclick = async () => {
-      if (enCours) return;
-      $('sendErr').textContent = '';
-      if (![tableauNDF, fichiersNDF, presenceNDF, ribNDF].map(c => c.valider()).concat(identiteOk()).every(Boolean)) {
-        $('sendErr').textContent = 'Certains champs sont à corriger (messages en rouge).'; return;
+    $('sendButton').onclick = async () => {
+      if (sending) return;
+      $('sendError').textContent = '';
+      if (![linesInput, receiptsInput, presenceInput, ribInput].map(c => c.validate()).concat(checkIdentity()).every(Boolean)) {
+        $('sendError').textContent = 'Certains champs sont à corriger (messages en rouge).'; return;
       }
-      enCours = true; $('send').disabled = true; $('overlay').classList.remove('hidden'); progression('Préparation…', 5);
+      sending = true; $('sendButton').disabled = true; showOverlay(true);
       try {
-        if (!modif && !reqId) reqId = (await call({ action: 'new_request' })).request_id || '';
-        if (!reqId) throw Error('Impossible d’obtenir un numéro de demande. Réessayez.');
-        const aEnvoyer = fichiersNDF.valeur(), pres = presenceNDF.valeur()[0], rib = ribNDF.valeur()[0], total = aEnvoyer.length + 2, fileIds = [];
-        const envoyer = async (f, kind, i) => {
-          progression(`Envoi du fichier ${i + 1}/${total}…`, 10 + 80 * i / total);
-          if (!f.fileId && !dejaEnvoyes.has(f)) dejaEnvoyes.set(f, (await call({ action: 'upload', request_id: reqId, kind, name: f.name, data: await base64(f) })).file_id);
-          return f.fileId || dejaEnvoyes.get(f);
+        if (!isEdit && !requestId) requestId = (await call({ action: 'new_request' })).request_id || '';
+        if (!requestId) throw Error('Impossible d’obtenir un numéro de demande. Réessayez.');
+        const receipts = receiptsInput.value(), presence = presenceInput.value()[0], rib = ribInput.value()[0], total = receipts.length + 2, fileIds = [];
+        const upload = async (file, kind, i) => {
+          setProgress(`Envoi du fichier ${i + 1}/${total}…`, 10 + 80 * i / total);
+          if (!file.fileId && !uploaded.has(file)) uploaded.set(file, (await call({ action: 'upload', request_id: requestId, kind, name: file.name, data: await toBase64(file) })).file_id);
+          return file.fileId || uploaded.get(file);
         };
-        for (let i = 0; i < aEnvoyer.length; i++) fileIds.push(await envoyer(aEnvoyer[i], 'justif', i));
-        const presenceId = await envoyer(pres, 'presence', aEnvoyer.length);
-        const ribId = await envoyer(rib, 'rib', aEnvoyer.length + 1);
-        progression('Enregistrement de la demande…', 92);
-        appliquerContexte(await call({ action: modif ? 'update' : 'submit', request_id: reqId, name: $('fNom').value.trim(), first_name: $('fPrenom').value.trim(), phone: $('fTel').value.trim(), table: tableauNDF.valeur(), file_ids: fileIds, rib_id: ribId, presence_id: presenceId }));
-        const etaitModif = modif;
-        dejaEnvoyes.clear(); reqId = ''; modif = false;
-        montrerDemande(etaitModif ? 'Votre demande a été mise à jour.' : 'Votre demande a bien été envoyée à la trésorerie.');
+        for (let i = 0; i < receipts.length; i++) fileIds.push(await upload(receipts[i], 'justif', i));
+        const presenceId = await upload(presence, 'presence', receipts.length);
+        const ribId = await upload(rib, 'rib', receipts.length + 1);
+        setProgress('Enregistrement de la demande…', 92);
+        applyContext(await call({ action: isEdit ? 'update' : 'submit', request_id: requestId, name: $('lastName').value.trim(), first_name: $('firstName').value.trim(), phone: $('phone').value.trim(), table: linesInput.value(), file_ids: fileIds, rib_id: ribId, presence_id: presenceId }));
+        const wasEdit = isEdit;
+        uploaded.clear(); requestId = ''; isEdit = false;
+        showRequest(wasEdit ? 'Votre demande a été mise à jour.' : 'Votre demande a bien été envoyée à la trésorerie.');
       } catch (e) {
         console.error(e);
-        $('sendErr').textContent = e.message;
-      } finally { enCours = false; $('send').disabled = false; $('overlay').classList.add('hidden'); }
+        $('sendError').textContent = e.message;
+      } finally { sending = false; $('sendButton').disabled = false; showOverlay(false); }
     };
   </script>
 </body>
